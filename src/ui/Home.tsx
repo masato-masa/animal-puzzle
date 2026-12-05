@@ -63,7 +63,6 @@ export function Home() {
         </div>
 
         <h1 className="home-title">動物パズル</h1>
-        <p className="home-sub">どうぶつを ぴったり ならべよう</p>
 
         <div className="home-buttons">
           <button
