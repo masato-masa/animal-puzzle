@@ -1005,21 +1005,96 @@
 }
 
 /* 詰めても盤のマスが 32px を割る画面（320×568 など）。盤の大きさはそこで止め、
-   カード列の中をスクロールさせる。カードの文字の上では縦に指を動かすとスクロール、
-   駒の絵（左の枠）からはいつも通りドラッグ。 */
-.cards[data-scroll] {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  /* 下にまだ続くことを、最後の行を少し欠けさせて見せる */
-  padding-bottom: 6px;
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+   カードはページに分けて ‹ › で送る。スクロールはさせない。 */
+.card[hidden] {
+  display: none;
 }
-.cards[data-scroll] .card {
-  touch-action: pan-y;
+/* ページに分けるときは、段組みをやめて行のそろった 2 列にする（隠しても並びが変わらない）。
+   字と余白をもう一段詰めて、1 ページに入るカードを増やす。 */
+.cards[data-compact][data-paged] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  column-count: auto;
 }
-.cards[data-scroll] .card-slot {
-  touch-action: none;
+.cards[data-compact][data-paged] .card {
+  margin: 0;
+  padding: 3px 6px;
+  column-gap: 5px;
+  row-gap: 1px;
+}
+.cards[data-compact][data-paged] .card-cond {
+  font-size: 10.5px;
+  line-height: 1.15;
+}
+.cards[data-compact][data-paged] .card-name {
+  font-size: 12px;
+  line-height: 1.15;
+}
+.cards[data-compact][data-paged] .card-slot {
+  /* 2 マスの駒で 25px。ページの 1 行を低くして、1 ページに並ぶカードを増やす。 */
+  --cell: 12px !important;
+  width: 25px !important;
+  height: 26px;
+}
+/* ページ送りは操作ボタンの行の左に置く。行を増やさないので、盤とカードの高さが減らない。 */
+.footer[data-paged] {
+  width: min(92vw, 460px);
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.footer[data-paged] .card-pager {
+  margin-right: auto;
+}
+.card-pager {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pager-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  color: var(--accent);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  padding: 0 0 3px;
+  cursor: pointer;
+}
+.pager-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+/* まだ置いていない駒が、そちらのページに何匹いるか。 */
+.pager-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+.pager-label {
+  min-width: 30px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pill-fg);
 }
 
 .footer .tool:disabled {

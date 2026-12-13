@@ -42,10 +42,12 @@ const SNAP_RATIO = 0.38;
 const MIN_CELL = 36;
 
 /**
- * 詰めても盤のマスがこれを割るなら、盤の大きさをここで止め、カード列の方をスクロールさせる。
+ * 詰めても盤のマスがこれを割るなら、盤の大きさをここで止め、カードをページに分ける。
  * 320×568 で 6×6 の盤のマスが 11px になり、指で置けなかった（ux-review 2026-12-13 §3-1）。
+ * スクロールにはしない。iPhone のゲームとして、画面のスクロールは入れない（持ち主の方針）。
  */
 const MIN_PLAY_CELL = 32;
+
 
 /** もどすで戻れる手数。 */
 const UNDO_LIMIT = 100;
@@ -103,6 +105,9 @@ export function Game({
   const [history, setHistory] = useState<Snapshot[]>([]);
   /** 盤の上が狭く、1 面目の一言を盤の上に出せないとき。 */
   const [tight, setTight] = useState(false);
+  /** 縦が足りない画面でのカードのページ分け（カードの識別子の並び）。null なら全部 1 画面に出す。 */
+  const [pages, setPages] = useState<string[][] | null>(null);
+  const [page, setPage] = useState(0);
   /**
    * 盤の上に自由に置かれている駒。マスにはまっていないので engine の
    * placed ではなく tray に居る。座標は .grid の左上を原点とした px。
@@ -122,6 +127,7 @@ export function Game({
     setDrag(null);
     dragRef.current = null;
     setHistory([]);
+    setPage(0);
   }, [stage]);
 
   // 盤面に使ってよい高さを決める。カード列とツール行を先に置き、残りを盤面に渡す。
@@ -153,27 +159,63 @@ export function Game({
 
       // 詰めていない形の高さで判断する（詰めた後の高さで判断すると、切り替えが往復する）。
       // 属性を外して測り、すぐ付け直すので、画面には出ない。
+      // ページ分けで隠しているカードも、測る間だけ出す（全部並べた形で測る）。
+      const els = Array.from(cards.querySelectorAll<HTMLElement>(':scope > .card'));
+      const wasHidden = els.map((e) => e.hidden);
+      for (const e of els) e.hidden = false;
+      const restore = () => els.forEach((e, i) => (e.hidden = wasHidden[i]));
+      const keepPages = (next: string[][] | null) =>
+        setPages((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+
       cards.removeAttribute('data-compact');
-      cards.removeAttribute('data-scroll');
-      cards.style.removeProperty('max-height');
+      cards.removeAttribute('data-paged');
       const normalH = cards.scrollHeight;
       cards.toggleAttribute('data-compact', cellAt(normalH) < Math.min(MIN_CELL, widthCell));
       const compactH = cards.scrollHeight;
 
       // 詰めてもまだ盤が小さすぎるなら、盤の大きさを MIN_PLAY_CELL で止め、
-      // 残りの高さをカード列に渡してその中をスクロールさせる。
+      // 残りの高さに入るだけのカードを 1 ページとして、行ごとにページに分ける。
+      // 2 列のときも行ごとに分けるので、隠しても残りのカードの並びは変わらない。
       const floor = Math.min(MIN_PLAY_CELL, widthCell);
       if (cellAt(compactH) < floor) {
         const boardNeed = floor * stage.rows + gap * (stage.rows - 1) + pad * 2;
-        const cardsMax = Math.max(
-          96,
-          play.clientHeight - boardNeed - (footer?.offsetHeight ?? 0) - playGap * 2
-        );
-        cards.setAttribute('data-scroll', '');
-        cards.style.maxHeight = `${cardsMax}px`;
-        play.style.setProperty('--board-h', `${Math.max(0, boardH(Math.min(compactH, cardsMax)))}px`);
-        return;
+        const avail = play.clientHeight - boardNeed - (footer?.offsetHeight ?? 0) - playGap * 2;
+        // ページの形（行のそろった 2 列）にしてから測る。詰めた形の段組みは、隠すと並びが変わるため。
+        cards.setAttribute('data-paged', '');
+        const rows: { top: number; bottom: number; keys: string[] }[] = [];
+        for (const e of els) {
+          const top = e.offsetTop;
+          const row = rows.find((r) => Math.abs(r.top - top) < 2);
+          const key = e.dataset.key ?? '';
+          if (row) {
+            row.bottom = Math.max(row.bottom, top + e.offsetHeight);
+            row.keys.push(key);
+          } else rows.push({ top, bottom: top + e.offsetHeight, keys: [key] });
+        }
+        rows.sort((a, b) => a.top - b.top);
+        const next: string[][] = [];
+        let start = 0;
+        let tallest = 0;
+        for (const r of rows) {
+          const cur = next[next.length - 1];
+          if (cur && r.bottom - start <= avail) {
+            cur.push(...r.keys);
+          } else {
+            next.push([...r.keys]);
+            start = r.top;
+          }
+          tallest = Math.max(tallest, r.bottom - start);
+        }
+        restore();
+        if (next.length > 1) {
+          keepPages(next);
+          play.style.setProperty('--board-h', `${Math.max(0, boardH(tallest))}px`);
+          return;
+        }
+        cards.removeAttribute('data-paged');
       }
+      restore();
+      keepPages(null);
       play.style.setProperty('--board-h', `${Math.max(0, boardH(compactH))}px`);
     };
     const ro = new ResizeObserver(measure);
@@ -367,6 +409,21 @@ export function Game({
   const headerTitle = title ?? (num ? `ステージ ${num}` : stage.name);
   const showHint = stage.id === 'stage-1' && placedCount === 0 && !drag;
 
+  const curPage = pages ? Math.min(page, pages.length - 1) : 0;
+  const hiddenKeys = pages
+    ? new Set(pages.flatMap((keys, i) => (i === curPage ? [] : keys)))
+    : undefined;
+  /** いまのページに出ていない種のうち、まだ置いていない駒の数。 */
+  // まだ置いていない駒が、いまのページより前・後のページに何匹いるか（ページ送りのボタンに出す）。
+  const waitingOn = (pageIdx: (i: number) => boolean) =>
+    pages
+      ? state.tray.filter(
+          (a) => !(a.instanceId in free) && pages.some((keys, i) => pageIdx(i) && keys.includes(a.species)),
+        ).length
+      : 0;
+  const waitingBefore = waitingOn((i) => i < curPage);
+  const waitingAfter = waitingOn((i) => i > curPage);
+
   return (
     <div className="app app-game">
       {/* 行 1 はナビゲーションだけ。置いた数は必ず行 2 に置く。 */}
@@ -444,10 +501,35 @@ export function Game({
           onDragMove={handleDragMove}
           onDragEnd={handleDragEnd}
           boardCell={boardCell}
+          hiddenKeys={hiddenKeys}
         />
 
-        {/* 操作のボタンはどのゲームでも盤面の下に置く。 */}
-        <footer className="footer">
+        {/* 操作のボタンはどのゲームでも盤面の下に置く。カードをページに分けたときは、
+            ページ送りも同じ行に入れる（行を増やすと盤とカードの高さが減るため）。 */}
+        <footer className="footer" data-paged={pages ? '' : undefined}>
+          {pages && (
+            <div className="card-pager">
+              <button
+                type="button"
+                className="pager-btn"
+                onClick={() => setPage(curPage - 1)}
+                disabled={curPage === 0}
+                aria-label={waitingBefore > 0 ? `まえのカード（まだ置いていない ${waitingBefore}ひき）` : 'まえのカード'}>
+                ‹{waitingBefore > 0 && <span className="pager-badge">{waitingBefore}</span>}
+              </button>
+              <span className="pager-label" aria-live="polite">
+                {curPage + 1}/{pages.length}
+              </span>
+              <button
+                type="button"
+                className="pager-btn"
+                onClick={() => setPage(curPage + 1)}
+                disabled={curPage === pages.length - 1}
+                aria-label={waitingAfter > 0 ? `つぎのカード（まだ置いていない ${waitingAfter}ひき）` : 'つぎのカード'}>
+                ›{waitingAfter > 0 && <span className="pager-badge">{waitingAfter}</span>}
+              </button>
+            </div>
+          )}
           <button
             type="button"
             className="tool"
