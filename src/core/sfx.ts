@@ -71,7 +71,8 @@ const context = (): AudioContext | null => {
     bgmBus.connect(ctx.destination);
     loadSamples(ctx);
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  // iOS は電話や別アプリから戻ると 'interrupted' になる。'running' 以外ならいつでも起こし直す。
+  if (ctx.state !== 'running') void ctx.resume().catch(() => undefined);
   return ctx;
 };
 
@@ -210,7 +211,8 @@ const bgmElement = (): HTMLAudioElement | null => {
   if (!bgmUrl || typeof Audio === 'undefined') return null;
   if (!bgmEl) {
     bgmEl = new Audio(bgmUrl);
-    bgmEl.preload = 'auto';
+    // 最初の操作までは読み込まない（携帯回線で、開いただけで数 MB 落とさない）。
+    bgmEl.preload = 'none';
     bgmEl.loop = true;
   }
   return bgmEl;
@@ -221,6 +223,7 @@ function startBgm(): void {
   const el = bgmElement();
   const ac = context();
   if (!el || !ac || !bgmBus) return;
+  el.preload = 'auto';
   if (!bgmNode) {
     bgmNode = ac.createMediaElementSource(el);
     bgmNode.connect(bgmBus);
@@ -234,7 +237,8 @@ function startBgm(): void {
 function armRetry(): void {
   if (retryArmed || typeof window === 'undefined') return;
   retryArmed = true;
-  const events = ['pointerdown', 'keydown'];
+  // iOS Safari は pointerdown では音の再生を許さないことがある。指を離した・クリックでも試す。
+  const events = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
   const go = (): void => {
     for (const ev of events) window.removeEventListener(ev, go, true);
     retryArmed = false;
@@ -244,7 +248,7 @@ function armRetry(): void {
 }
 
 if (typeof document !== 'undefined') {
-  // ページを開いた時点から読み始め、最初の操作で流れ始める。
+  // 最初の操作で読み始め、流れ始める。
   if (bgmOn) {
     bgmElement();
     armRetry();

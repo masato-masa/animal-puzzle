@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import type { Stage } from '@/engine';
-import { getNextStage, getStage } from '@/levels/stages';
-import { goBack, navigate, useRoute } from '@/core/router';
+import { CHAPTERS, getNextStage, getStage } from '@/levels/stages';
+import { navigate, useRoute } from '@/core/router';
 import { getCustomStage } from '@/storage/custom-stages';
 import { milestoneAt } from '@/levels/endless';
 import { getEndlessStage, prefetchEndless } from '@/levels/endless-client';
@@ -13,6 +13,15 @@ import { Game } from './ui/Game';
 import { Home } from './ui/Home';
 import { MyStages } from './ui/MyStages';
 import { StageSelect } from './ui/StageSelect';
+
+/** 章の最後の面をクリアしたときだけ出す一言。最後の面ならエンディング。 */
+const chapterNote = (stageId: string): string | undefined => {
+  const index = CHAPTERS.findIndex((c) => c.stageIds[c.stageIds.length - 1] === stageId);
+  if (index === -1) return undefined;
+  if (index === CHAPTERS.length - 1) return 'ぜんぶの章をクリア！ サバンナのたび、おつかれさま';
+  const name = CHAPTERS[index].name.replace(/^\d+章\s*/, '');
+  return `「${name}」をクリア！ つぎの章へすすめます`;
+};
 
 /**
  * 出荷ステージは同期で引ける。自作ステージだけ localStorage から読むので
@@ -50,15 +59,18 @@ function GameRoute({ stageId }: { stageId: string }) {
     );
   }
 
-  const next = getNextStage(stage.id);
+  const next = shipped ? getNextStage(stage.id) : undefined;
+  const parent = shipped ? ({ name: 'stages' } as const) : ({ name: 'my-stages' } as const);
   return (
     <Game
       key={stage.id}
       stage={stage}
       hasNext={!!next}
-      onBack={goBack}
-      onNext={() => next && navigate({ name: 'game', stageId: next.id })}
-      onList={() => navigate({ name: 'stages' })}
+      clearNote={shipped ? chapterNote(stage.id) : undefined}
+      onBack={() => navigate(parent)}
+      onNext={() => next && navigate({ name: 'game', stageId: next.id }, { replace: true })}
+      onList={() => navigate(parent)}
+      listLabel={shipped ? undefined : 'マイステージ'}
       onCleared={handleCleared}
     />
   );
@@ -78,22 +90,43 @@ const MILESTONE_TEXT: Record<number, string> = {
 function EndlessRoute({ n }: { n: number }) {
   const milestone = milestoneAt(n);
   const [stage, setStage] = useState<{ n: number; stage: Stage } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    void getEndlessStage(n).then((s) => {
-      if (!active) return;
-      setStage({ n, stage: s });
-      prefetchEndless(n + 1);
-    });
+    setFailed(false);
+    getEndlessStage(n)
+      .then((s) => {
+        if (!active) return;
+        setStage({ n, stage: s });
+        prefetchEndless(n + 1);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
     return () => {
       active = false;
     };
-  }, [n]);
+  }, [n, attempt]);
 
   const handleCleared = useCallback(() => {
     void recordEndlessClear(n);
   }, [n]);
+
+  if (failed) {
+    return (
+      <div className="app notice" role="alert">
+        <p>むげん {n} めんを つくれませんでした。</p>
+        <button type="button" className="text-btn" onClick={() => setAttempt((x) => x + 1)}>
+          もういちど つくる
+        </button>
+        <button type="button" className="text-btn" onClick={() => navigate({ name: 'home' })}>
+          ホームへ
+        </button>
+      </div>
+    );
+  }
 
   if (!stage || stage.n !== n) {
     return (
@@ -122,7 +155,7 @@ function EndlessRoute({ n }: { n: number }) {
       nextLabel="つぎへ"
       listLabel="ホーム"
       onBack={() => navigate({ name: 'home' })}
-      onNext={() => navigate({ name: 'endless', n: n + 1 })}
+      onNext={() => navigate({ name: 'endless', n: n + 1 }, { replace: true })}
       onList={() => navigate({ name: 'home' })}
       onCleared={handleCleared}
     />
