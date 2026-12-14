@@ -28,7 +28,7 @@
 | 1 | 盤面と地形（Board & Terrain） | Core | MVP | Needs Revision | design/gdd/placement-and-conditions.md | — |
 | 2 | 駒の形と配置（Shapes & Placement） | Core | MVP | Needs Revision | design/gdd/placement-and-conditions.md | 1 |
 | 3 | 動物の条件（Species Conditions / animalRules） | Gameplay | MVP | Needs Revision | design/gdd/placement-and-conditions.md | 1, 2 |
-| 4 | ステージ限定ルール（StageRule）(inferred: 休眠中) | Gameplay | Full Vision | Needs Revision | design/gdd/placement-and-conditions.md | 2 |
+| 4 | ステージ限定ルール（StageRule）— 2026-12-14 廃止 | Gameplay | Full Vision | Removed | design/gdd/placement-and-conditions.md | 2 |
 | 5 | 勝利判定（Win Check） | Core | MVP | Needs Revision | design/gdd/placement-and-conditions.md | 2, 3, 4 |
 | 6 | 条件カードと違反の表示（Condition Cards & Feedback） | UI | MVP | Needs Revision | design/gdd/placement-and-conditions.md（3.1「条件の表示と違反のフィードバック」） | 3, 5 |
 | 7 | ドラッグ操作と吸着（Drag Input & Snap） | Core | MVP | Implemented（GDD なし） | — | 2, 盤の座標計算（src/ui/geometry.ts） |
@@ -44,7 +44,7 @@
 | 17 | ステージエディタ・自作ステージ・投稿（Editor, Custom Stages, Submission）(開発者向け) | Meta | Full Vision | Implemented（GDD なし） | — | 1, 2, 3, 8, 11 |
 
 実装ファイルの対応:
-1・2・5 → `src/engine/board.ts`, `shapes.ts`, `types.ts`, `validate.ts`／3 → `species.ts`, `conditions.ts`, `src/lib/condition-text.ts`／4 → `stage-rules.ts`／6 → `src/ui/AnimalCards.tsx`, `Board.tsx`, `Piece.tsx`／7 → `src/ui/Game.tsx`, `use-piece-drag.ts`, `geometry.ts`／8 → `solver.ts`, `propagation.ts`, `solver-level.ts`, `rule-trace.ts`, `src/lib/stage-difficulty.ts`, `stage-design-checks.ts`／9 → `src/levels/stages.ts`／10 → `src/levels/endless*.ts`／11 → `src/storage/progress.ts`, `local.ts`／12 → `src/core/router.ts`, `src/ui/Home.tsx`, `StageSelect.tsx`, `src/App.tsx`／13 → `src/ui/ClearOverlay.tsx`／14 → `src/ui/Sheets.tsx`／15 → `src/core/sfx.ts`, `src/assets/sfx`, `bgm`／16 → `src/art/`／17 → `src/ui/Editor.tsx`, `MyStages.tsx`, `src/storage/custom-stages.ts`, `src/lib/stage-submission.ts`
+1・2・5 → `src/engine/board.ts`, `shapes.ts`, `types.ts`, `validate.ts`／3 → `species.ts`, `conditions.ts`, `src/lib/condition-text.ts`／4 → （廃止）／6 → `src/ui/AnimalCards.tsx`, `Board.tsx`, `Piece.tsx`／7 → `src/ui/Game.tsx`, `use-piece-drag.ts`, `geometry.ts`／8 → `solver.ts`, `propagation.ts`, `solver-level.ts`, `rule-trace.ts`, `src/lib/stage-difficulty.ts`, `stage-design-checks.ts`／9 → `src/levels/stages.ts`／10 → `src/levels/endless*.ts`／11 → `src/storage/progress.ts`, `local.ts`／12 → `src/core/router.ts`, `src/ui/Home.tsx`, `StageSelect.tsx`, `src/App.tsx`／13 → `src/ui/ClearOverlay.tsx`／14 → `src/ui/Sheets.tsx`／15 → `src/core/sfx.ts`, `src/assets/sfx`, `bgm`／16 → `src/art/`／17 → `src/ui/Editor.tsx`, `MyStages.tsx`, `src/storage/custom-stages.ts`, `src/lib/stage-submission.ts`
 
 ---
 
@@ -141,7 +141,7 @@
 | 条件カードと違反の表示 | Design | 「まだ決まらない」と「破っている」が同じ ✗／✓ で出る場面があり、プレイヤーの推理を誤らせうる | design review の改善案 1（UI だけの修正で済む） |
 | 本編ステージと章構成 | Scope | `stages.ts` を手で直すと唯一解・章の保証が崩れる。中身の変更は持ち主の承認が要る（CLAUDE.md） | テスト（`engine.test.ts`）を必ず通す。変更は持ち主承認 |
 | むげんモード生成 | Technical | 生成に失敗すると本編の面を出す（既視感）。端末が遅いと待ち時間 | 先読み（n+1）は実装済み。フォールバックが出た頻度は未計測 |
-| ステージ限定ルール | Design | 実装済みだが未使用。盤の赤枠に違反が出ない | 使うか捨てるかを持ち主が決める |
+| ステージ限定ルール | Design | 2026-12-14 に仕組みごと削除 | 済み |
 
 ---
 

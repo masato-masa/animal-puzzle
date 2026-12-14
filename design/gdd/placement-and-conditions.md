@@ -18,7 +18,7 @@ verified-by: pending review
 **Source**: `src/engine/*`, `src/lib/condition-text.ts`, `src/lib/stage-difficulty.ts`, `src/lib/stage-design-checks.ts`, `src/levels/stages.ts`, `src/levels/endless.ts`, `src/ui/Game.tsx`, `src/ui/AnimalCards.tsx`, `src/ui/Sheets.tsx`, `src/ui/ClearOverlay.tsx`
 **Date**: 2026-12-13
 **Verified By**: pending review（持ち主未確認）
-**Implementation Status**: Fully implemented（本編 45 面・むげん・判定・表示のすべてが出荷済み）
+**Implementation Status**: Fully implemented（本編 48 面・むげん・判定・表示のすべてが出荷済み）
 ---
 
 > **⚠️ Reverse-Documentation Notice**
@@ -35,7 +35,7 @@ verified-by: pending review
 
 ## Summary
 
-盤面の「平地」マスを、形を持つ動物の駒で空きなく埋めるルールと、動物ごとの条件（17 種類）でその詰め方を 1 通りに絞る仕組み。プレイヤーにとっては「どこに置けるか（形）」と「どこに置いてよいか（条件）」の二層の推理がこのゲームのすべてで、本編 45 面・むげんモード・ステージエディタはすべてこの 1 つのシステムの上に乗っている。 `[推定・要確認]`
+盤面の「平地」マスを、形を持つ動物の駒で空きなく埋めるルールと、動物ごとの条件（17 種類）でその詰め方を 1 通りに絞る仕組み。プレイヤーにとっては「どこに置けるか（形）」と「どこに置いてよいか（条件）」の二層の推理がこのゲームのすべてで、本編 48 面・むげんモード・ステージエディタはすべてこの 1 つのシステムの上に乗っている。 `[推定・要確認]`
 
 ---
 
@@ -44,7 +44,7 @@ verified-by: pending review
 **Purpose**: 「形だけでは何通りも詰められるが、動物の性格を全部守ると 1 通りしかない」盤面を作り、遊ばせ、正しく判定すること。
 
 **Scope**:
-- 含む: 盤面と地形、駒の形と配置・移動・回収、17 種類の動物条件の意味と判定、ステージ限定ルール（StageRule、出荷面では未使用）、勝利判定、条件の画面表示と違反の見せ方、唯一解と思考レベルの採点、章ごとの難易度の合格ライン、本編 45 面の構成、むげんモードの生成と難しさの上げ方。
+- 含む: 盤面と地形、駒の形と配置・移動・回収、17 種類の動物条件の意味と判定、（ステージ限定ルールは 2026-12-14 に廃止）、勝利判定、条件の画面表示と違反の見せ方、唯一解と思考レベルの採点、章ごとの難易度の合格ライン、本編 48 面の構成、むげんモードの生成と難しさの上げ方。
 - 含まない: 画面レイアウトの寸法計算（`src/ui/geometry.ts`）、音、絵、保存形式の移行、エディタの UI。これらは関係する所だけ触れる。
 
 **Current Implementation**:
@@ -118,7 +118,7 @@ verified-by: pending review
 - **Description**: 各種は 0 個以上の条件を持ち、盤上のその種の**すべての駒**が満たす必要がある。条件の出どころは 2 系統。
   1. `Stage.animalRules`（ステージごとに 1 種につき最大 1 つ）。**指定のあるステージでは、ここに載っていない種は無条件**になり、種の既定の性格（下記 2）は完全に無視される。
   2. `SPECIES[...].conditions`（種に固定の既定の性格。例: シマウマ・リス・キリン・ライオンは「ライオンのとなりに置けない」）。`animalRules` が無いステージでだけ使われる。
-- **現状**: 出荷 45 面はすべて `animalRules` を持つので、プレイヤーが本編・むげんで見るのは 1 だけ。2 はエディタで作った面（`animalRules` を持たない）でだけ効く。
+- **現状**: 出荷 48 面はすべて `animalRules` を持つので、プレイヤーが本編・むげんで見るのは 1 だけ。2 はエディタで作った面（`animalRules` を持たない）でだけ効く。
 - **Implementation**: `conditionsFor`（`species.ts`）、判定は `conditionCheckers`（`conditions.ts`）。
 - **Design Rationale**: 1 種 1 ルールにしたのは、唯一解をルールだけで作るため（`stages.ts` 冒頭）。既定の性格を残している理由は INTENT UNKNOWN（エディタ用として残している `[推定]`）。
 
@@ -134,39 +134,35 @@ verified-by: pending review
 | kind | 画面の文言（condition-text.ts） | 成立する条件（自分の駒 A、相手の種の駒 B すべてについて） | 相手不在時 | 本編の初登場 |
 |---|---|---|---|---|
 | `adjacentForbidden` | ○○のとなりには置けない | A のとなりに B が 1 体もいない | 成立 | 2 面 |
-| `adjacentRequired` | ○○のとなりが必要 | A のとなりに B が少なくとも 1 体いる | **不成立** | 11 面 |
-| `flockRequired` | おなじなかまととなり合わせる | A のとなりに自分と同じ種の別の駒が少なくとも 1 体いる | **不成立** | 14 面 |
-| `diagonalForbidden` | ○○のななめのとなりには置けない | A のななめのとなりに B がいない（上下左右のとなりは許される） | 成立 | 6 面 |
-| `surroundForbidden` | ○○のまわり8マスには置けない | A の上下左右・ななめのとなりのどこにも B がいない | 成立 | 12 面 |
-| `minDistance` | ○○との間をNマス以上あける（上下左右で数える） | gap(A, B) ≥ N。gap が ∞（斜めにしか並ばない）なら成立 | 成立 | 7 面 |
-| `exactDistance` | ○○との間をちょうどNマスあける（上下左右で数える） | gap(A, B) = N。gap が ∞ なら**不成立** | 成立 | 8 面 |
+| `adjacentRequired` | ○○のとなりが必要 | A のとなりに B が少なくとも 1 体いる | **不成立** | 14 面 |
+| `flockRequired` | おなじなかまととなり合わせる | A のとなりに自分と同じ種の別の駒が少なくとも 1 体いる | **不成立** | 17 面 |
+| `diagonalForbidden` | ○○のななめのとなりには置けない | A のななめのとなりに B がいない（上下左右のとなりは許される） | 成立 | 7 面 |
+| `surroundForbidden` | ○○のまわり8マスには置けない | A の上下左右・ななめのとなりのどこにも B がいない | 成立 | 15 面 |
+| `minDistance` | ○○との間をNマス以上あける（上下左右で数える） | gap(A, B) ≥ N。gap が ∞（斜めにしか並ばない）なら成立 | 成立 | 8 面 |
+| `exactDistance` | ○○との間をちょうどNマスあける（上下左右で数える） | gap(A, B) = N。gap が ∞ なら**不成立** | 成立 | 9 面 |
 | `above` | ○○より上にいる | A のいちばん下の行 < B のいちばん上の行（列は問わない） | 成立 | 3 面 |
 | `below` | ○○より下にいる | A のいちばん上の行 > B のいちばん下の行 | 成立 | 4 面 |
-| `leftOf` | ○○より左にいる | A のいちばん右の列 < B のいちばん左の列（行は問わない） | 成立 | 10 面 |
-| `rightOf` | ○○より右にいる | A のいちばん左の列 > B のいちばん右の列 | 成立 | 4 面 |
-| `sameRow` | ○○と同じ行にいる | A と B が少なくとも 1 つ行を共有する | 成立 | 5 面 |
-| `sameCol` | ○○と同じ列にいる | A と B が少なくとも 1 つ列を共有する | 成立 | 9 面 |
-| `differentRow` | ○○と同じ行に置けない | A と B が行を 1 つも共有しない | 成立 | 10 面 |
-| `differentCol` | ○○と同じ列に置けない | A と B が列を 1 つも共有しない | 成立 | 11 面 |
-| `blockAdjacentRequired` | 水辺／木のとなりが必要 | A のどれかのマスが、その地形のマスと上下左右で接する | （地形なので常に判定可能） | 1 面（水）、13 面（木） |
-| `blockAdjacentForbidden` | 水辺／木のとなりには置けない | A のどのマスもその地形と上下左右で接しない | （同上） | 17 面（水）、18 面（木） |
+| `leftOf` | ○○より左にいる | A のいちばん右の列 < B のいちばん左の列（行は問わない） | 成立 | 11 面 |
+| `rightOf` | ○○より右にいる | A のいちばん左の列 > B のいちばん右の列 | 成立 | 5 面 |
+| `sameRow` | ○○と同じ行にいる | A と B が少なくとも 1 つ行を共有する | 成立 | 6 面 |
+| `sameCol` | ○○と同じ列にいる | A と B が少なくとも 1 つ列を共有する | 成立 | 10 面 |
+| `differentRow` | ○○と同じ行に置けない | A と B が行を 1 つも共有しない | 成立 | 12 面 |
+| `differentCol` | ○○と同じ列に置けない | A と B が列を 1 つも共有しない | 成立 | 13 面 |
+| `blockAdjacentRequired` | 水／木のとなりが必要 | A のどれかのマスが、その地形のマスと上下左右で接する | （地形なので常に判定可能） | 1 面（水）、16 面（木） |
+| `blockAdjacentForbidden` | 水／木のとなりには置けない | A のどのマスもその地形と上下左右で接しない | （同上） | 20 面（水）、21 面（木） |
 
 補足:
 - 条件は**持っている側だけ**が満たす義務を負い、違反として赤くなるのも持っている側だけ（例: 「シマウマはサイのとなりに置けない」で並べると、赤くなるのはシマウマだけ）。species.ts の方針「ペアの片方にだけ条件を持たせる」による。
 - 同じ種どうしの条件もある（むげんでは `adjacentForbidden` / `diagonalForbidden` / `surroundForbidden` / `flockRequired` / `minDistance` を自分の種に向けて付けられる）。自分自身の駒は相手から除く。
-- 1 面目から 18 面目までの新しい種類の登場順は上表の「本編の初登場」のとおり。テスト（`engine.test.ts`「stages 1-18 introduce exactly one new rule concept each」）は、上下・左右・ちがう行/列をそれぞれ 1 つの「概念」として数え、1〜18 面で新しい概念が 1 面に 1 つずつ（15・16 面は無し）出ることを保証している。そのため 4 面（右と下）、10 面（左とちがう行）、11 面（となりが必要とちがう列）では、kind としては 2 つが同じ面で初めて画面に出る。
-- 位置関係の条件は、種の条件（`conditionCheckers`）とステージ限定ルール（`stage-rules.ts` の `pairPredicates`）で**別々に実装**されている（`gapDistance` も 2 か所にある）。テストの `conditionCheckers` の節は隣接・距離・地形系を扱い、位置関係は主にステージ限定ルール側と伝播・採点のテストで確かめられている。
+- 1 面目から 21 面目までの新しい種類の登場順は上表の「本編の初登場」のとおり。2026-12-14（A3）から、テスト（`engine.test.ts`「stages 1-21 introduce exactly one new kind of rule each」）は上と下・右と左・違う行と違う列も別の種類として数え、1 面に新しい種類が 1 つずつ（18・19 面は無し）出ることを保証している。そのために 4 面「下」・11 面「左」・13 面「違う列」を足した。
+- 位置関係の条件は、種の条件（`conditionCheckers`）だけで実装されている（ステージ限定ルールは 2026-12-14 に廃止）。
 
-**ステージ限定ルール（StageRule）**:
-- **Description**: 種 A と種 B の**全個体の組**に対して成立を要求する出題側のルール。語彙は `above` / `leftOf` / `sameRow` / `sameCol` / `differentRow` / `differentCol` / `exactDistance`。カードの末尾に「このステージのやくそく」として表示される。
-- **現状**: エンジン・表示・解答器・伝播は対応済みだが、**出荷 45 面・むげんのどちらでも使われていない**（`stages.ts` に `rules:` が無い）。盤上の赤枠（`violatingAnimals`）はこのルールの違反を拾わない（カードの ✗ だけ）。
-- INTENT UNKNOWN: 今後使う予定があるのか、旧方式の名残なのか。
+**ステージ限定ルール（StageRule）**: 2026-12-14 に持ち主の判断で廃止（A5）。出荷面・むげんのどちらでも使っていなかった。
 
 **勝利判定（Win Check）**:
-- **Description**: 次の 3 つがすべて成り立った瞬間にクリア（`isStageCleared`）。
+- **Description**: 次の 2 つがすべて成り立った瞬間にクリア（`isStageCleared`）。
   1. トレイが空（浮いた駒もトレイ扱いなので、全駒がマスにはまっている）
   2. 条件を破っている駒が 0
-  3. 満たされていないステージ限定ルールが 0
 - 平地と駒のマス数が一致するので、1 を満たせば空きマスは必ず 0。
 - **Player-Facing**: 確認ボタンは無い。最後の駒がはまった瞬間に clear の音と振動、駒が順に跳ね、`置いた駒の数 × 0.05 + 0.3` 秒後にクリア画面（「クリア！」＋つぎへ／もういちど／ステージせんたく）。クリア記録は localStorage に保存。
 
@@ -200,7 +196,7 @@ verified-by: pending review
   - 設計上の警告が無い（5 より大きい盤の端が全部壁の行・列、孤立した 1 マスの平地）
   - 2 章以降: 同じ形の駒を持つ種が 2 種以上いる（形だけで見分けがつく面にしない）
   - 思考レベルが章のバーに収まる: 1 章 = L1 ちょうど、2 章 = L2、3 章 = L3、4 章以降 = L4 以上（`unsolvable` も可）。5 章は 4 章のバーを使う（章番号はバー数で頭打ち）。
-- 章の中の並び: 1〜19 面は新しいルールの導入順。20〜30 面・31〜39 面は「探索の節点数の対数＋手数×0.5」の小さい順（AP-16）。40 面は最終面として固定。41〜45 面はむげんの生成器で作った候補から、駒 7〜8 体・ルール手数 2・ルールの組が重ならない 5 面を選んで固定（AP-17）。
+- 章の中の並び: 1〜19 面は新しいルールの導入順。20〜30 面・31〜39 面は「探索の節点数の対数＋手数×0.5」の小さい順（AP-16）。40 面は最終面として固定。41〜48 面はむげんの生成器で作った候補から、駒 7〜8 体・ルール手数 2・ルールの組が重ならない 5 面を選んで固定（AP-17）。
 - ステージ選択にロックは無い（全面最初から遊べる）。ホームの「つづきから」は未クリアの最初の面。
 
 実測（2026-12-13、`solverLevel` / `countRuleMoves`）:
@@ -232,7 +228,7 @@ verified-by: pending review
 ### 3.2 State and Data
 
 **Data Structures**（`src/engine/types.ts`）:
-- `Stage`: `id, name, rows, cols, terrain[][], animals: AnimalInstance[], rules?: StageRule[], animalRules?: Partial<Record<Species, SpeciesCondition>>`
+- `Stage`: `id, name, rows, cols, terrain[][], animals: AnimalInstance[], animalRules?: Partial<Record<Species, SpeciesCondition>>`
 - `AnimalInstance`: `instanceId, species`
 - `PlacedAnimal`: `AnimalInstance & { anchor: Pos, cells: Pos[] }`
 - `GameState`: `stage, placed: PlacedAnimal[], tray: AnimalInstance[]`
@@ -266,7 +262,6 @@ verified-by: pending review
 **API Surface**（`src/engine/index.ts`）:
 - `createGameState`, `canPlace`, `placeAnimal`, `moveAnimal`, `returnToTray`, `validAnchorCells`
 - `conditionsFor`, `conditionCheckers`, `isSpeciesConditionSatisfied`, `isAnimalSatisfied`, `violatingAnimals`, `isStageCleared`
-- `isStageRuleSatisfied`, `unsatisfiedStageRules`
 - `validateStage`, `countSolutions`, `countGeometricPlacements`, `findSolution`, `propagateToFixation`, `ruleFilteredCandidateAnchors`, `solverLevel`, `reasoningLevel`, `countRuleMoves`
 
 ---
@@ -283,7 +278,7 @@ verified-by: pending review
 | 上・左 | `above(A,B) = max(rows(A)) < min(rows(B))`、`leftOf` は列で同様 | 位置関係 | ✅ |
 | 同じ行・列 | `sameRow(A,B) = rows(A) ∩ rows(B) ≠ ∅` | 位置関係 | ✅ |
 | 種の条件の成立 | `ok(sp, cond) = ∀A∈placed(sp): ∀B∈placed(cond.with)∖{A}: pred(A,B)`（`adjacentRequired` / `flockRequired` は `∃B`） | カードの印・違反 | ✅ |
-| クリア | `cleared = |tray| = 0 ∧ violating = ∅ ∧ unsatisfiedStageRules = ∅` | 勝利判定 | ✅ |
+| クリア | `cleared = |tray| = 0 ∧ violating = ∅` | 勝利判定 | ✅ |
 | 吸着 | `offset = hypot(left − (grid.left + c·step), top − (grid.top + r·step))`、`step = cell + GAP`、`offset ≤ 0.38 · cell` なら吸着 | ドロップ | ✅ |
 | 盤内判定 | 駒の外接矩形の中心が盤の矩形の内側 | ドロップ先の振り分け | ✅ |
 | クリア画面の遅れ | `delay = placed × 0.05 + 0.3` 秒（動きを減らす設定なら 0） | 演出 | ✅ |
@@ -320,7 +315,7 @@ verified-by: pending review
 - ⚠️ **未確定と違反の区別が無い**: 「〜が必要」系（`adjacentRequired` / `flockRequired`）は、相手をまだ置いていないだけでも ✗ と赤枠になる。逆に位置関係・禁止系は、相手を置く前でも自分の種を置き切れば ✓ になる（`AnimalCards.tsx` の未確定の点は「自分の種が残っているか」しか見ていない。同ファイルのコメント「置き終わるまでは ✓ を出さない」の意図と食い違う）。
 - ⚠️ **ステージ限定ルールの違反が盤に出ない**: `violatingIds` は `violatingAnimals` だけで作るので、StageRule を破っても盤の駒は赤くならない（出荷面では未使用なので現状は表に出ない）。
 - ⚠️ **全体リセットに確認が無い**: ツール行のボタン 1 つで全駒がカードに戻る。1 手戻しも無い。
-- ⚠️ **最終面（45 面）のクリア後**: 「つぎへ」が出ないだけで、本編をすべて終えたことを伝える表示が無い。
+- ⚠️ **最終面（48 面）のクリア後**: 「つぎへ」が出ないだけで、本編をすべて終えたことを伝える表示が無い。
 - ⚠️ **むげんのフォールバック**: 出てくる面は本編のどれかと同じ盤（名前だけ「むげん n」）。プレイヤーには既視感として見える。
 
 **Unclear**（要判断）:
@@ -383,8 +378,8 @@ verified-by: pending review
 ## 8. Acceptance Criteria（受け入れ条件）
 
 **What Exists**（implemented、`npm test` で検証されているもの）:
-- ✅ 出荷 45 面すべてで `countSolutions(stage, 2) === 1`（唯一解）。
-- ✅ 出荷 45 面すべてで `meetsChapterBar(gradeStage(stage), 章番号, stage)` が空配列。
+- ✅ 出荷 48 面すべてで `countSolutions(stage, 2) === 1`（唯一解）。
+- ✅ 出荷 48 面すべてで `meetsChapterBar(gradeStage(stage), 章番号, stage)` が空配列。
 - ✅ どの面もちょうど 1 つの章に属する。
 - ✅ `validateStage` がエラーを返さない（平地マス数 ＝ 駒のマス数の合計、8 体以下、必要系の相手・地形がいる）。
 - ✅ むげん: 同じ n から同じ盤（`__tests__/endless.test.ts`）。
@@ -408,12 +403,12 @@ verified-by: pending review
 
 ### Questions Needing User Decision
 
-1. **斜めにだけ並ぶ駒と距離の条件**: 今の扱い（`minDistance` は成立、`exactDistance` は不成立）を正とするか。
+1. **斜めにだけ並ぶ駒と距離の条件**（2026-12-14 決定: Option A。ヘルプの「条件の見かた」で説明）: 今の扱い（`minDistance` は成立、`exactDistance` は不成立）を正とするか。
    - Option A: 今のままにして、文言か説明でプレイヤーに伝える（ルールは変えない）。
    - Option B: 斜めも数える定義に変える（**規則の変更。出荷面の唯一解が崩れる可能性があり、持ち主の承認が必要**）。
-2. **ステージ限定ルール（StageRule）**: 今後使うのか。使わないなら、盤の赤枠に出ない件は放置してよい。
+2. **ステージ限定ルール（StageRule）**: 2026-12-14 決定: 仕組みごと消した。
 3. **ヒント機能**: 本編に入れるか。入れる場合、唯一解を 1 手だけ見せる（`findSolution` を使う）か、「この条件を破っている」の指摘だけにするか。
-4. **5 章の位置づけ**: 4 章の名前「さいごのちょうせん」と 5 章の追加をどう両立させるか（章名の変更は出荷内容の変更なので持ち主判断）。
+4. **5 章の位置づけ**（2026-12-14 決定: 4 章を「試練のサバンナ」に改名）: 4 章の名前「さいごのちょうせん」と 5 章の追加をどう両立させるか（章名の変更は出荷内容の変更なので持ち主判断）。
 5. **想定年齢と表記**: 条件文の漢字（「同じ行」「上下左右」）とステージ名のひらがな（「おなじぎょう」「れつ」）の揺れをどちらに寄せるか。
 
 ### Flagged Follow-Up Work

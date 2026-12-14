@@ -3,13 +3,12 @@ import type { CSSProperties } from 'react';
 import {
   boundingBox,
   conditionsFor,
-  isStageRuleSatisfied,
   type GameState,
   type Species,
 } from '@/engine';
 import { speciesLabel } from '@/art/palette';
 import { conditionStatus } from '@/lib/condition-status';
-import { conditionText, stageRuleText } from '@/lib/condition-text';
+import { conditionText } from '@/lib/condition-text';
 
 import type { FreePositions } from './Board';
 import { StatusMark } from './icons';
@@ -40,9 +39,6 @@ type Props = {
   hiddenKeys?: Set<string>;
 };
 
-/** ステージ限定のやくそくカードの識別子。種の名前とかぶらない。 */
-export const RULES_KEY = 'rules';
-
 /** 盤面に出てくる順ではなく、ステージ定義の順に並べる（毎回同じ並びにする）。 */
 const speciesOrder = (state: GameState): Species[] =>
   Array.from(new Set(state.stage.animals.map((a) => a.species)));
@@ -63,8 +59,6 @@ export function AnimalCards({
   boardCell,
   hiddenKeys,
 }: Props) {
-  const rules = state.stage.rules ?? [];
-
   const order = speciesOrder(state);
 
   return (
@@ -86,22 +80,6 @@ export function AnimalCards({
         />
       ))}
 
-      {rules.length > 0 && (
-        <div className="card card-static" data-key={RULES_KEY} hidden={hiddenKeys?.has(RULES_KEY)}>
-          <span className="card-body">
-            <span className="card-name">このステージのやくそく</span>
-            {rules.map((r, i) => {
-              const ok = isStageRuleSatisfied(state, r);
-              return (
-                <span key={i} className="card-cond">
-                  <StatusMark ok={ok} pending={ok && state.tray.length > 0} />
-                  {stageRuleText(r)}
-                </span>
-              );
-            })}
-          </span>
-        </div>
-      )}
     </div>
   );
 }

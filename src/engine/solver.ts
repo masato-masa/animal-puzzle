@@ -17,8 +17,7 @@ const canonicalSignature = (state: GameState): string =>
 export const countSolutions = (
   stage: Stage,
   cap = 2,
-  skip?: ConditionSkip,
-  skipRuleIndex?: number
+  skip?: ConditionSkip
 ): number => {
   const instances = stage.animals;
   const seen = new Set<string>();
@@ -27,7 +26,7 @@ export const countSolutions = (
   const backtrack = (state: GameState, index: number): void => {
     if (count >= cap) return;
     if (index === instances.length) {
-      if (isStageCleared(state, skip, skipRuleIndex)) {
+      if (isStageCleared(state, skip)) {
         const sig = canonicalSignature(state);
         if (!seen.has(sig)) {
           seen.add(sig);

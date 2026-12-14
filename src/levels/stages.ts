@@ -36,6 +36,10 @@ const terrain = (rows: string[]): CellTerrain[][] => rows.map((row) => row.split
  * 2026-11-22（AP-16）: 20〜30 面・31〜39 面を、「探索の節点数（分岐）の対数＋手数×0.5」の小さい順に並べ直した（節点数は素朴な全探索で置けた手の数。20 面 84 … 29 面 63,952）。40 面は最終面で固定。
  * 2026-11-22（AP-17）: 40 面のあと（むげんの前）に 5 章（41〜45 面）を足した。むげんの生成器（endless.ts）で 80〜200 面を作り、
  * 唯一解・L4・警告なしのものから、駒 7〜8 体・ルール手数 2・使うルールの組が重ならない 5 面を選んで固定した（駒 7,7,8,8,8、効いている条件 4,4,4,5,5）。
+ * 2026-12-14（A3）: 新しい種類のルールを 1 面に 1 つずつ出すため、入門の面を 3 つ足した（4 面「下」、11 面「左」、13 面「違う列」。
+ * 前は 4 面が「右」と「下」、10 面が「左」と「違う行」、11 面が「となりが必要」と「違う列」を同時に出していた）。全 48 面。
+ * 足した面は scripts/generate-intro-stage.ts の探索で作り、唯一解・章のバー・飾りのルールなしをテストで確かめている。
+ * 同じ日（A4）: 面名・章名を条件文と同じ漢字の表記にそろえた。4 章は 5 章があるので「さいごのちょうせん」から「試練のサバンナ」へ。
  * 手動で編集した場合は、その保証が失われる点に注意。
  */
 export const STAGES: Stage[] = [
@@ -53,7 +57,7 @@ export const STAGES: Stage[] = [
   },
   {
     id: 'stage-2',
-    name: '2. シマウマはサイがにがて',
+    name: '2. シマウマはサイが苦手',
     rows: 3,
     cols: 4,
     terrain: terrain(['.#..','.#..','...#']),
@@ -64,7 +68,7 @@ export const STAGES: Stage[] = [
   },
   {
     id: 'stage-3',
-    name: '3. ヒョウはゴリラのうえ',
+    name: '3. ヒョウはゴリラの上',
     rows: 4,
     cols: 4,
     terrain: terrain(['#...','#.##','#...','##..']),
@@ -75,7 +79,18 @@ export const STAGES: Stage[] = [
   },
   {
     id: 'stage-4',
-    name: '4. サルはキリンのみぎ',
+    name: '4. ウシツツキはゴリラの下',
+    rows: 3,
+    cols: 4,
+    terrain: terrain(['..##', '....', '.#.#']),
+    animals: animals([['gorilla', 1], ['monkey', 1], ['leopard', 1], ['oxpecker', 1]]),
+    animalRules: {
+      oxpecker: { kind: 'below', with: 'gorilla' },
+    },
+  },
+  {
+    id: 'stage-5',
+    name: '5. サルはキリンの右',
     rows: 3,
     cols: 4,
     terrain: terrain(['#...','..#.','.###']),
@@ -86,8 +101,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-5',
-    name: '5. ワニとサルはおなじぎょう',
+    id: 'stage-6',
+    name: '6. ワニとサルは同じ行',
     rows: 5,
     cols: 4,
     terrain: terrain(['..##','...#','.#..','.###','.###']),
@@ -97,8 +112,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-6',
-    name: '6. ゴリラはヒョウのななめがにがて',
+    id: 'stage-7',
+    name: '7. ゴリラはヒョウのななめが苦手',
     rows: 4,
     cols: 4,
     terrain: terrain(['#...','##..','...#','.#.#']),
@@ -109,8 +124,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-7',
-    name: '7. サイはシマウマからはなれて',
+    id: 'stage-8',
+    name: '8. サイはシマウマから離れて',
     rows: 5,
     cols: 5,
     terrain: terrain(['#####','#....','#..##','#.###','#....']),
@@ -120,8 +135,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-8',
-    name: '8. ゴリラとサルのあいだ',
+    id: 'stage-9',
+    name: '9. ゴリラとサルの間',
     rows: 4,
     cols: 5,
     terrain: terrain(['#..##','#.###','..###','.....']),
@@ -131,8 +146,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-9',
-    name: '9. ゾウはサルとおなじれつ',
+    id: 'stage-10',
+    name: '10. ゾウはサルと同じ列',
     rows: 4,
     cols: 5,
     terrain: terrain(['#...#', '#.#.#', '##..#', '.....']),
@@ -142,10 +157,22 @@ export const STAGES: Stage[] = [
       monkey: { kind: 'adjacentForbidden', with: 'zebra' },
     },
   },
+  {
+    id: 'stage-11',
+    name: '11. キリンはゾウの左',
+    rows: 4,
+    cols: 5,
+    terrain: terrain(['..#.#', '.##.#', '.#...', '....#']),
+    animals: animals([['monkey', 1], ['zebra', 1], ['lion', 1], ['crocodile', 1], ['elephant', 1], ['giraffe', 1]]),
+    animalRules: {
+      giraffe: { kind: 'leftOf', with: 'elephant' },
+      lion: { kind: 'sameRow', with: 'zebra' },
+    },
+  },
   // ==== 2章 ====
   {
-    id: 'stage-10',
-    name: '10. リスはキリンとちがう行',
+    id: 'stage-12',
+    name: '12. リスはキリンと違う行',
     rows: 4,
     cols: 4,
     terrain: terrain(['....', '.#..', '.#.#', '.#..']),
@@ -157,8 +184,21 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-11',
-    name: '11. サイはシマウマのとなり',
+    id: 'stage-13',
+    name: '13. シマウマはサイと違う列',
+    rows: 5,
+    cols: 4,
+    terrain: terrain(['....', '....', '..#.', '##..', '#..#']),
+    animals: animals([['squirrel', 1], ['elephant', 1], ['rhino', 1], ['zebra', 1], ['giraffe', 1], ['lion', 1]]),
+    animalRules: {
+      zebra: { kind: 'differentCol', with: 'rhino' },
+      squirrel: { kind: 'below', with: 'giraffe' },
+      elephant: { kind: 'minDistance', from: 'giraffe', distance: 2 },
+    },
+  },
+  {
+    id: 'stage-14',
+    name: '14. サイはシマウマのとなり',
     rows: 5,
     cols: 4,
     terrain: terrain(['....', '.#..', '#...', '.#..', '...#']),
@@ -170,8 +210,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-12',
-    name: '12. ヒョウはサイのまわりにいない',
+    id: 'stage-15',
+    name: '15. ヒョウはサイのまわりにいない',
     rows: 5,
     cols: 4,
     terrain: terrain(['..#.', '.#..', '....', '...#', '##..']),
@@ -183,8 +223,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-13',
-    name: '13. ワニは木のそば',
+    id: 'stage-16',
+    name: '16. ワニは木のそば',
     rows: 4,
     cols: 5,
     terrain: terrain(['.....', '..#..', '..#..', '..T.#']),
@@ -196,8 +236,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-14',
-    name: '14. サルはふたりでよりそう',
+    id: 'stage-17',
+    name: '17. サルは2匹で寄り添う',
     rows: 5,
     cols: 4,
     terrain: terrain(['##.#', '##..', '#.#.', '#...', '..#.']),
@@ -209,8 +249,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-15',
-    name: '15. 8ひきのなかまたち',
+    id: 'stage-18',
+    name: '18. 8匹の仲間たち',
     rows: 5,
     cols: 6,
     terrain: terrain(['#...T#', '..#..#', '...#..', '#.###.', '#.###~']),
@@ -232,8 +272,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-16',
-    name: '16. もりのしまうま',
+    id: 'stage-19',
+    name: '19. 森のシマウマ',
     rows: 5,
     cols: 5,
     terrain: terrain(['.....', '..##.', '.##..', '...##', '#T.##']),
@@ -255,8 +295,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-17',
-    name: '17. 水からはなれたいシマウマ',
+    id: 'stage-20',
+    name: '20. 水から離れたいシマウマ',
     rows: 5,
     cols: 4,
     terrain: terrain(['.~..', '....', '....', '....', '.##.']),
@@ -269,8 +309,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-18',
-    name: '18. 木からはなれたいライオン',
+    id: 'stage-21',
+    name: '21. 木から離れたいライオン',
     rows: 5,
     cols: 5,
     terrain: terrain(['T....', '#.#..', '###.#', '##...', '#..##']),
@@ -283,8 +323,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-19',
-    name: '19. 7ひきのちえくらべ',
+    id: 'stage-22',
+    name: '22. 7匹の知恵比べ',
     rows: 5,
     cols: 4,
     terrain: terrain(['...#', '.###', '.##.', '....', '...#']),
@@ -298,8 +338,8 @@ export const STAGES: Stage[] = [
   },
   // ==== 3章 ====
   {
-    id: 'stage-20',
-    name: '20. さいしょのちょうせん',
+    id: 'stage-23',
+    name: '23. 最初の挑戦',
     rows: 4,
     cols: 2,
     terrain: terrain(['.#', '.#', '.#', '..']),
@@ -311,8 +351,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-21',
-    name: '21. 4ひきのなぞ',
+    id: 'stage-24',
+    name: '24. 4匹の謎',
     rows: 5,
     cols: 2,
     terrain: terrain(['#.', '#.', '..', '.#', '.#']),
@@ -323,8 +363,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-22',
-    name: '22. キリンとライオン',
+    id: 'stage-25',
+    name: '25. キリンとライオン',
     rows: 3,
     cols: 4,
     terrain: terrain(['###.', '.##.', '....']),
@@ -337,8 +377,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-23',
-    name: '23. ななめのひみつ',
+    id: 'stage-26',
+    name: '26. ななめの秘密',
     rows: 5,
     cols: 4,
     terrain: terrain(['..##', '..##', '#.#.', '#...', '###.']),
@@ -350,8 +390,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-24',
-    name: '24. シマウマのれつ',
+    id: 'stage-27',
+    name: '27. シマウマの列',
     rows: 5,
     cols: 3,
     terrain: terrain(['##.', '##.', '...', '##.', '##.']),
@@ -363,8 +403,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-25',
-    name: '25. サイとサル',
+    id: 'stage-28',
+    name: '28. サイとサル',
     rows: 4,
     cols: 5,
     terrain: terrain(['###..', '..##.', '..#..', '~....']),
@@ -375,8 +415,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-26',
-    name: '26. ライオンとゾウ',
+    id: 'stage-29',
+    name: '29. ライオンとゾウ',
     rows: 5,
     cols: 4,
     terrain: terrain(['..#.', '....', '.#..', '.###', '.~##']),
@@ -387,8 +427,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-27',
-    name: '27. サルとキリンの推理',
+    id: 'stage-30',
+    name: '30. サルとキリンの推理',
     rows: 4,
     cols: 5,
     terrain: terrain(['#....', '~..#.', '#.##.', '#.###']),
@@ -401,8 +441,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-28',
-    name: '28. ゾウとワニ',
+    id: 'stage-31',
+    name: '31. ゾウとワニ',
     rows: 4,
     cols: 4,
     terrain: terrain(['.#..', '.#.~', '....', '..##']),
@@ -415,8 +455,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-29',
-    name: '29. サイとゾウの試練',
+    id: 'stage-32',
+    name: '32. サイとゾウの試練',
     rows: 6,
     cols: 5,
     terrain: terrain(['#...#', '###..', '.##.#', '.#..#', '....#', '#~#.#']),
@@ -438,8 +478,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-30',
-    name: '30. 森と岩場のちえくらべ',
+    id: 'stage-33',
+    name: '33. 木と草の知恵比べ',
     rows: 6,
     cols: 6,
     terrain: terrain(['#..###', '~#....', '....#.', '..##..', '#T##..', '#####.']),
@@ -462,8 +502,8 @@ export const STAGES: Stage[] = [
   },
   // ==== 4章 ====
   {
-    id: 'stage-31',
-    name: '31. キリンとワニの一直線',
+    id: 'stage-34',
+    name: '34. キリンとワニの一直線',
     rows: 2,
     cols: 4,
     terrain: terrain(['.~.#', '....']),
@@ -475,8 +515,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-32',
-    name: '32. 3つの水辺',
+    id: 'stage-35',
+    name: '35. 3つの水辺',
     rows: 3,
     cols: 3,
     terrain: terrain(['...', '.~#', '...']),
@@ -488,8 +528,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-33',
-    name: '33. ワニとヒョウのやくそく',
+    id: 'stage-36',
+    name: '36. ワニとヒョウの約束',
     rows: 3,
     cols: 4,
     terrain: terrain(['..##', '.#~.', '....']),
@@ -502,8 +542,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-34',
-    name: '34. 水辺のライオン',
+    id: 'stage-37',
+    name: '37. 水辺のライオン',
     rows: 4,
     cols: 5,
     terrain: terrain(['..###', '#.##.', '~....', '#.###']),
@@ -514,8 +554,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-35',
-    name: '35. 水辺のヒョウとキリン',
+    id: 'stage-38',
+    name: '38. 水辺のヒョウとキリン',
     rows: 5,
     cols: 5,
     terrain: terrain(['##..#', '##.##', '.....', '##~#.', '####.']),
@@ -528,8 +568,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-36',
-    name: '36. サイなきサバンナ',
+    id: 'stage-39',
+    name: '39. サイなきサバンナ',
     rows: 5,
     cols: 4,
     terrain: terrain(['...#', '.#.#', '.#..', '###.', '###.']),
@@ -542,8 +582,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-37',
-    name: '37. シマウマとキリンの決着',
+    id: 'stage-40',
+    name: '40. シマウマとキリンの決着',
     rows: 5,
     cols: 4,
     terrain: terrain(['.###', '.#..', '....', '###.', '###.']),
@@ -556,8 +596,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-38',
-    name: '38. ライオンとキリンのきずな',
+    id: 'stage-41',
+    name: '41. ライオンとキリンの絆',
     rows: 4,
     cols: 5,
     terrain: terrain(['..#..', '#...#', '#.###', '#.###']),
@@ -571,8 +611,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-39',
-    name: '39. サイとゴリラの大試練',
+    id: 'stage-42',
+    name: '42. サイとゴリラの大試練',
     rows: 7,
     cols: 5,
     terrain: terrain(['..#.#', '..#..', '#....', '###.#', '##~.T', '....#', '##.##']),
@@ -593,8 +633,8 @@ export const STAGES: Stage[] = [
     },
   },
   {
-    id: 'stage-40',
-    name: '40. げんかいちょうせん',
+    id: 'stage-43',
+    name: '43. 限界への挑戦',
     rows: 5,
     cols: 5,
     terrain: terrain(['###.#', '~...#', '...##', '.#...', '.####']),
@@ -607,8 +647,8 @@ export const STAGES: Stage[] = [
   },
   // ==== 5章 ====
   {
-    id: 'stage-41',
-    name: '41. かくれんぼのしま',
+    id: 'stage-44',
+    name: '44. かくれんぼの島',
     rows: 4,
     cols: 5,
     terrain: terrain(['....#', '.....', '.....', '..##.']),
@@ -616,8 +656,8 @@ export const STAGES: Stage[] = [
     animalRules: {"zebra":{"kind":"below","with":"gorilla"},"gorilla":{"kind":"surroundForbidden","with":"squirrel"},"elephant":{"kind":"flockRequired"},"monkey":{"kind":"surroundForbidden","with":"squirrel"}},
   },
   {
-    id: 'stage-42',
-    name: '42. ならんだ足あと',
+    id: 'stage-45',
+    name: '45. 並んだ足跡',
     rows: 3,
     cols: 6,
     terrain: terrain(['..#...', '......', '.#.#..']),
@@ -625,8 +665,8 @@ export const STAGES: Stage[] = [
     animalRules: {"zebra":{"kind":"differentRow","with":"giraffe"},"giraffe":{"kind":"adjacentRequired","with":"zebra"},"squirrel":{"kind":"below","with":"giraffe"},"lion":{"kind":"adjacentForbidden","with":"leopard"}},
   },
   {
-    id: 'stage-43',
-    name: '43. みはらしのだい',
+    id: 'stage-46',
+    name: '46. 見晴らしの台',
     rows: 4,
     cols: 6,
     terrain: terrain(['......', '#.....', '...#..', '......']),
@@ -634,8 +674,8 @@ export const STAGES: Stage[] = [
     animalRules: {"giraffe":{"kind":"surroundForbidden","with":"squirrel"},"elephant":{"kind":"adjacentRequired","with":"rhino"},"squirrel":{"kind":"adjacentRequired","with":"rhino"},"rhino":{"kind":"rightOf","with":"crocodile"}},
   },
   {
-    id: 'stage-44',
-    name: '44. いりくんだ小道',
+    id: 'stage-47',
+    name: '47. 入り組んだ小道',
     rows: 5,
     cols: 5,
     terrain: terrain(['.#...', '.....', '##.##', '#....', '.....']),
@@ -643,8 +683,8 @@ export const STAGES: Stage[] = [
     animalRules: {"oxpecker":{"kind":"adjacentForbidden","with":"gorilla"},"zebra":{"kind":"above","with":"gorilla"},"elephant":{"kind":"surroundForbidden","with":"zebra"},"giraffe":{"kind":"leftOf","with":"elephant"},"monkey":{"kind":"surroundForbidden","with":"giraffe"}},
   },
   {
-    id: 'stage-45',
-    name: '45. ゆうやけのけっちゃく',
+    id: 'stage-48',
+    name: '48. 夕焼けの決着',
     rows: 5,
     cols: 5,
     terrain: terrain(['...##', '.....', '#....', '...#.', '..#..']),
@@ -660,11 +700,11 @@ const stageIdsFrom = (fromId: string, toId: string): string[] => {
 };
 
 export const CHAPTERS: { id: string; name: string; stageIds: string[] }[] = [
-  { id: 'savanna-basics', name: '1章 サバンナのきほん', stageIds: stageIdsFrom('stage-1', 'stage-9') },
-  { id: 'savanna-thinking', name: '2章 かんがえるサバンナ', stageIds: stageIdsFrom('stage-10', 'stage-19') },
-  { id: 'wisdom-challenge', name: '3章 ちえくらべ', stageIds: stageIdsFrom('stage-20', 'stage-30') },
-  { id: 'final-challenge', name: '4章 さいごのちょうせん', stageIds: stageIdsFrom('stage-31', 'stage-40') },
-  { id: 'afterglow', name: '5章 ゆうやけのたび', stageIds: stageIdsFrom('stage-41', 'stage-45') },
+  { id: 'savanna-basics', name: '1章 サバンナの基本', stageIds: stageIdsFrom('stage-1', 'stage-11') },
+  { id: 'savanna-thinking', name: '2章 考えるサバンナ', stageIds: stageIdsFrom('stage-12', 'stage-22') },
+  { id: 'wisdom-challenge', name: '3章 知恵比べ', stageIds: stageIdsFrom('stage-23', 'stage-33') },
+  { id: 'final-challenge', name: '4章 試練のサバンナ', stageIds: stageIdsFrom('stage-34', 'stage-43') },
+  { id: 'afterglow', name: '5章 夕焼けの旅', stageIds: stageIdsFrom('stage-44', 'stage-48') },
 ];
 
 export const getStage = (id: string): Stage | undefined => STAGES.find((s) => s.id === id);

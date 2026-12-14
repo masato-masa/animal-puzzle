@@ -5,7 +5,7 @@ Vite + React 19 + TypeScript。ネイティブアプリではなく Web のみ�
 | 置き場所 | 役割 |
 |---|---|
 | `src/engine/` | ゲームのルール。配置・条件判定・解答器。**UI から独立していて、ここに UI の都合を持ち込まない。** |
-| `src/levels/stages.ts` | 出荷ステージ45面（5章）。生成器で作り、唯一解と章ごとの難易度を満たすことがテスト済み。 |
+| `src/levels/stages.ts` | 出荷ステージ48面（5章）。生成器で作り、唯一解と章ごとの難易度を満たすことがテスト済み。 |
 | `src/lib/` | 条件の文言、難易度採点、設計チェック、Issue 投稿 URL。 |
 | `src/storage/` | localStorage。呼び出し側の形を変えないため async のまま。 |
 | `src/core/` | ハッシュルータ、WebAudio の効果音。 |

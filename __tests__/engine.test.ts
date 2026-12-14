@@ -9,7 +9,6 @@ import {
   isAnimalSatisfied,
   isSpeciesConditionSatisfied,
   isStageCleared,
-  isStageRuleSatisfied,
   moveAnimal,
   placeAnimal,
   propagateToFixation,
@@ -21,7 +20,6 @@ import {
   solverLevel,
   SPECIES,
   terrainAt,
-  unsatisfiedStageRules,
   validateStage,
   type CellTerrain,
   type Species,
@@ -725,163 +723,6 @@ describe('validateStage', () => {
   });
 });
 
-describe('stage rules', () => {
-  const twoPieceStage = (rules: Stage['rules']): Stage =>
-    makeStage({
-      animals: [
-        { instanceId: 's1', species: 'squirrel' },
-        { instanceId: 'z1', species: 'zebra' },
-      ],
-      rules,
-    });
-
-  test('above requires every A cell to sit strictly above every B cell', () => {
-    const stage = twoPieceStage([{ kind: 'above', a: 'squirrel', b: 'zebra' }]);
-    let above = createGameState(stage);
-    above = placeAnimal(above, 's1', { r: 0, c: 0 });
-    above = placeAnimal(above, 'z1', { r: 1, c: 0 });
-    expect(isStageRuleSatisfied(above, stage.rules![0])).toBe(true);
-
-    let sameRow = createGameState(stage);
-    sameRow = placeAnimal(sameRow, 's1', { r: 1, c: 0 });
-    sameRow = placeAnimal(sameRow, 'z1', { r: 1, c: 1 });
-    expect(isStageRuleSatisfied(sameRow, stage.rules![0])).toBe(false);
-  });
-
-  test('leftOf works on columns the same way', () => {
-    const stage = twoPieceStage([{ kind: 'leftOf', a: 'squirrel', b: 'zebra' }]);
-    let left = createGameState(stage);
-    left = placeAnimal(left, 's1', { r: 0, c: 0 });
-    left = placeAnimal(left, 'z1', { r: 0, c: 1 });
-    expect(isStageRuleSatisfied(left, stage.rules![0])).toBe(true);
-
-    let right = createGameState(stage);
-    right = placeAnimal(right, 's1', { r: 0, c: 4 });
-    right = placeAnimal(right, 'z1', { r: 0, c: 0 });
-    expect(isStageRuleSatisfied(right, stage.rules![0])).toBe(false);
-  });
-
-  test('sameRow is satisfied when the occupied row sets overlap', () => {
-    const stage = twoPieceStage([{ kind: 'sameRow', a: 'squirrel', b: 'zebra' }]);
-    let same = createGameState(stage);
-    same = placeAnimal(same, 's1', { r: 2, c: 0 });
-    same = placeAnimal(same, 'z1', { r: 2, c: 2 });
-    expect(isStageRuleSatisfied(same, stage.rules![0])).toBe(true);
-
-    let different = createGameState(stage);
-    different = placeAnimal(different, 's1', { r: 0, c: 0 });
-    different = placeAnimal(different, 'z1', { r: 2, c: 2 });
-    expect(isStageRuleSatisfied(different, stage.rules![0])).toBe(false);
-  });
-
-  test('differentCol is the inverse of sameCol', () => {
-    const stage = twoPieceStage([{ kind: 'differentCol', a: 'squirrel', b: 'zebra' }]);
-    // シマウマは横2マス。(2,1)に置くと列1と2を占める。
-    let overlapping = createGameState(stage);
-    overlapping = placeAnimal(overlapping, 's1', { r: 0, c: 1 });
-    overlapping = placeAnimal(overlapping, 'z1', { r: 2, c: 1 });
-    expect(isStageRuleSatisfied(overlapping, stage.rules![0])).toBe(false);
-
-    let apart = createGameState(stage);
-    apart = placeAnimal(apart, 's1', { r: 0, c: 0 });
-    apart = placeAnimal(apart, 'z1', { r: 2, c: 1 });
-    expect(isStageRuleSatisfied(apart, stage.rules![0])).toBe(true);
-  });
-
-  test('exactDistance requires the minimum distance to match exactly', () => {
-    // distance:2 means exactly 2 empty squares between them (gap count, not raw step count).
-    const stage = makeStage({
-      rows: 5,
-      cols: 8,
-      terrain: Array.from({ length: 5 }, () => Array<CellTerrain>(8).fill('land')),
-      animals: [
-        { instanceId: 's1', species: 'squirrel' },
-        { instanceId: 'z1', species: 'zebra' },
-      ],
-      rules: [{ kind: 'exactDistance', a: 'squirrel', b: 'zebra', distance: 2 }],
-    });
-    let exact = createGameState(stage);
-    exact = placeAnimal(exact, 's1', { r: 0, c: 0 });
-    exact = placeAnimal(exact, 'z1', { r: 0, c: 3 }); // cells (0,3),(0,4); 2 empty cells (0,1)/(0,2) between them
-    expect(isStageRuleSatisfied(exact, stage.rules![0])).toBe(true);
-
-    let tooFar = createGameState(stage);
-    tooFar = placeAnimal(tooFar, 's1', { r: 0, c: 0 });
-    tooFar = placeAnimal(tooFar, 'z1', { r: 0, c: 4 }); // cells (0,4),(0,5); 3 empty cells between them
-    expect(isStageRuleSatisfied(tooFar, stage.rules![0])).toBe(false);
-  });
-
-  test('a rule is treated as satisfied while one side is still in the tray', () => {
-    const stage = twoPieceStage([{ kind: 'above', a: 'squirrel', b: 'zebra' }]);
-    let state = createGameState(stage);
-    state = placeAnimal(state, 'z1', { r: 0, c: 0 });
-    expect(unsatisfiedStageRules(state)).toEqual([]);
-  });
-
-  test('isStageCleared requires stage rules on top of species conditions', () => {
-    const stage: Stage = {
-      ...makeStage({
-        terrain: [
-          ['land', 'wall', 'wall', 'wall', 'wall'],
-          ['land', 'wall', 'wall', 'wall', 'wall'],
-          ...Array.from({ length: 3 }, () => Array<CellTerrain>(5).fill('wall')),
-        ],
-        animals: [
-          { instanceId: 's1', species: 'squirrel' },
-          { instanceId: 's2', species: 'squirrel' },
-        ],
-      }),
-      rules: [{ kind: 'differentCol', a: 'squirrel', b: 'squirrel' }],
-    };
-    let state = createGameState(stage);
-    state = placeAnimal(state, 's1', { r: 0, c: 0 });
-    state = placeAnimal(state, 's2', { r: 1, c: 0 });
-    expect(state.tray).toHaveLength(0);
-    expect(isStageCleared(state)).toBe(false);
-  });
-
-  test('countSolutions respects stage rules', () => {
-    const base = makeStage({
-      terrain: [
-        ['land', 'wall', 'land', 'wall', 'wall'],
-        ...Array.from({ length: 4 }, () => Array<CellTerrain>(5).fill('wall')),
-      ],
-      animals: [
-        { instanceId: 's1', species: 'squirrel' },
-        { instanceId: 'm1', species: 'squirrel' },
-      ],
-    });
-    expect(countSolutions(base, 5)).toBe(1);
-
-    const blocked: Stage = { ...base, rules: [{ kind: 'sameCol', a: 'squirrel', b: 'squirrel' }] };
-    expect(countSolutions(blocked, 5)).toBe(0);
-  });
-
-  test('unsatisfiedStageRules and countSolutions can skip one rule by index', () => {
-    const stage: Stage = {
-      ...makeStage({
-        terrain: [
-          ['land', 'wall', 'land', 'wall', 'wall'],
-          ...Array.from({ length: 4 }, () => Array<CellTerrain>(5).fill('wall')),
-        ],
-        animals: [
-          { instanceId: 's1', species: 'squirrel' },
-          { instanceId: 'm1', species: 'squirrel' },
-        ],
-      }),
-      rules: [{ kind: 'sameCol', a: 'squirrel', b: 'squirrel' }],
-    };
-    let state = createGameState(stage);
-    state = placeAnimal(state, 's1', { r: 0, c: 0 });
-    state = placeAnimal(state, 'm1', { r: 0, c: 2 });
-    expect(unsatisfiedStageRules(state)).toEqual(stage.rules);
-    expect(unsatisfiedStageRules(state, 0)).toEqual([]);
-
-    expect(countSolutions(stage, 5)).toBe(0);
-    expect(countSolutions(stage, 5, undefined, 0)).toBe(1);
-  });
-});
-
 describe('propagation', () => {
   test('ruleFilteredCandidateAnchors excludes an anchor that would immediately violate adjacentForbidden', () => {
     const stage = makeStage({
@@ -966,7 +807,7 @@ describe('propagation', () => {
         { instanceId: 'l1', species: 'lion' },
         { instanceId: 'z1', species: 'zebra' },
       ],
-      rules: [{ kind: 'above', a: 'zebra', b: 'lion' }],
+      animalRules: { zebra: { kind: 'above', with: 'lion' } },
     };
     const result = propagateToFixation(createGameState(stage));
     expect(result.contradiction).toBe(false);
@@ -1115,7 +956,7 @@ describe('solverLevel', () => {
         { instanceId: 'l1', species: 'lion' },
         { instanceId: 'z1', species: 'zebra' },
       ],
-      rules: [{ kind: 'above', a: 'zebra', b: 'lion' }],
+      animalRules: { zebra: { kind: 'above', with: 'lion' } },
     };
     // Task 2の `propagateToFixation solves a stage that only needs naked/hidden singles`
     // で確認済みのフィクスチャと同じ形。
@@ -1206,7 +1047,7 @@ describe('countRuleMoves', () => {
         { instanceId: 'l1', species: 'lion' },
         { instanceId: 'z1', species: 'zebra' },
       ],
-      rules: [{ kind: 'above', a: 'zebra', b: 'lion' }],
+      animalRules: { zebra: { kind: 'above', with: 'lion' } },
     };
     // Task 2/Task 4と同じフィクスチャ。シマウマは幾何的に(0,3)アンカーの1通りしかないので
     // シマウマ自身の手はRに数えられない。ライオンは幾何だけなら(0,0)/(3,0)アンカーの2通りが
@@ -1256,40 +1097,39 @@ describe('shipped stage content', () => {
     }
   }, 120_000);
 
-  test('stages 1-18 introduce exactly one new rule concept each, in a fixed order (AP-8, AP-9, AP-10)', () => {
-    // 入門で学ぶルールの種類の順。1 面に新しい種類は 1 つだけ（上下・左右・ちがう行/列は同じ概念の対）。
-    const concept = (r: { kind: string; block?: string }): string =>
+  test('stages 1-21 introduce exactly one new kind of rule each, in a fixed order (AP-8, AP-9, AP-10, A3)', () => {
+    // 入門で学ぶルールの種類の順。1 面に新しい種類は 1 つだけ。
+    // 2026-12-14（A3）: 上と下・右と左・違う行と違う列も別の種類として 1 面ずつ出す（前は対で 1 つと数えていた）。
+    const kindOf = (r: { kind: string; block?: string }): string =>
       r.kind === 'blockAdjacentRequired' ? (r.block === 'tree' ? 'tree' : 'water')
         : r.kind === 'blockAdjacentForbidden' ? (r.block === 'tree' ? 'noTree' : 'noWater')
-        : r.kind === 'above' || r.kind === 'below' ? 'vertical'
-          : r.kind === 'leftOf' || r.kind === 'rightOf' ? 'horizontal'
-            : r.kind === 'differentRow' || r.kind === 'differentCol' ? 'different'
-              : r.kind;
+          : r.kind;
     const order: Array<string | null> = [
-      'water', 'adjacentForbidden', 'vertical', 'horizontal', 'sameRow', 'diagonalForbidden', 'minDistance', 'exactDistance',
-      'sameCol', 'different', 'adjacentRequired', 'surroundForbidden', 'tree', 'flockRequired',
-      null, null, // 15・16 面は新しい種類なし（8 駒・4 ルールで慣らす）
+      'water', 'adjacentForbidden', 'above', 'below', 'rightOf', 'sameRow', 'diagonalForbidden', 'minDistance',
+      'exactDistance', 'sameCol', 'leftOf', 'differentRow', 'differentCol', 'adjacentRequired', 'surroundForbidden',
+      'tree', 'flockRequired',
+      null, null, // 18・19 面は新しい種類なし（8 駒・4 ルールで慣らす）
       'noWater', 'noTree',
     ];
     const seen = new Set<string>();
     order.forEach((expected, i) => {
       const stage = STAGES[i];
-      const used = new Set(Object.values(stage.animalRules ?? {}).map((r) => concept(r!)));
+      const used = new Set(Object.values(stage.animalRules ?? {}).map((r) => kindOf(r!)));
       const fresh = [...used].filter((k) => !seen.has(k));
       expect(fresh, `${stage.id} の新しい種類`).toEqual(expected ? [expected] : []);
       for (const k of used) seen.add(k);
     });
   });
 
-  test('piece and rule counts ramp up gently over stages 8-19 (AP-9, AP-10)', () => {
-    // 駒の数・ルール数は 1 面で 2 以上増えない（8 面 5 駒→9 面 6 駒 など、段差を作らない）。
-    for (let i = 8; i < 19; i++) {
+  test('piece and rule counts ramp up gently over stages 9-22 (AP-9, AP-10)', () => {
+    // 駒の数・ルール数は 1 面で 2 以上増えない（9 面 5 駒→10 面 6 駒 など、段差を作らない）。
+    for (let i = 9; i < 22; i++) {
       const prev = STAGES[i - 1];
       const cur = STAGES[i];
       const rules = (s: (typeof STAGES)[number]) => Object.keys(s.animalRules ?? {}).length;
       expect(cur.animals.length - prev.animals.length, `${cur.id} の駒の増え方`).toBeLessThanOrEqual(1);
-      // 17〜19 面で 8→5→5→3 駒のような下り坂を作らない（AP-10）。
-      if (i >= 16) expect(prev.animals.length - cur.animals.length, `${cur.id} の駒の減り方`).toBeLessThanOrEqual(1);
+      // 20〜22 面で 8→5→5→3 駒のような下り坂を作らない（AP-10）。
+      if (i >= 19) expect(prev.animals.length - cur.animals.length, `${cur.id} の駒の減り方`).toBeLessThanOrEqual(1);
       expect(rules(cur) - rules(prev), `${cur.id} のルールの増え方`).toBeLessThanOrEqual(1);
     }
   });
@@ -1384,7 +1224,7 @@ describe('species roster', () => {
 });
 
 describe('stage submission snippet', () => {
-  test('encodes every block kind and includes stage rules', () => {
+  test('encodes every block kind', () => {
     const stage: Stage = {
       id: 'draft',
       name: 'てすと',
@@ -1395,30 +1235,11 @@ describe('stage submission snippet', () => {
         ...Array.from({ length: 4 }, () => Array<CellTerrain>(5).fill('wall')),
       ],
       animals: [{ instanceId: 's0', species: 'squirrel' }],
-      rules: [
-        { kind: 'above', a: 'squirrel', b: 'zebra' },
-        { kind: 'exactDistance', a: 'squirrel', b: 'zebra', distance: 2 },
-      ],
     };
-    const snippet = buildStageCodeSnippet(stage);
-    expect(snippet).toContain(`'.~T#x'`);
-
-    // Pin the entire rules block — brackets, indentation, and each rule line's
-    // trailing comma — not just a substring of one rule. This also covers a
-    // mixed-type rule (exactDistance) so the numeric `distance` field must be
-    // asserted unquoted (a serialization regression could emit `distance: '2'`,
-    // which would silently break when pasted into stages.ts's number-typed field).
-    const expectedRulesBlock = [
-      '  rules: [',
-      `    { kind: 'above', a: 'squirrel', b: 'zebra' },`,
-      `    { kind: 'exactDistance', a: 'squirrel', b: 'zebra', distance: 2 },`,
-      '  ],',
-    ].join('\n');
-    expect(snippet).toContain(expectedRulesBlock);
-    expect(snippet).not.toContain(`distance: '2'`);
+    expect(buildStageCodeSnippet(stage)).toContain(`'.~T#x'`);
   });
 
-  test('omits the rules block when a stage has none', () => {
+  test('never writes a stage-wide rules block (the mechanism was removed)', () => {
     const stage: Stage = {
       id: 'draft',
       name: 'てすと',

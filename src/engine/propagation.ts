@@ -2,7 +2,6 @@ import type { GameState, Pos, Species, SpeciesCondition } from './types';
 import { posKey } from './types';
 import { conditionsFor } from './species';
 import { conditionCheckers, isStageCleared } from './conditions';
-import { isStageRuleSatisfied } from './stage-rules';
 import { canPlace, placeAnimal } from './board';
 import { shapeCells } from './shapes';
 
@@ -38,17 +37,7 @@ const passesMonotonicSpeciesConditions = (state: GameState, placed: GameState['p
     .filter((c) => MONOTONIC_FORBIDDING.has(c.kind) || c.kind === 'blockAdjacentRequired')
     .every((c) => conditionCheckers[c.kind](state, placed, c));
 
-/**
- * stage.rulesのうち、指定した種が関わるものだけを対象にする。isStageRuleSatisfiedは
- * 相手側の種がまだ1体も置かれていなければ常にtrue（まだ判定できない＝除外しない）を返すため、
- * 「今すでに置かれている相手」との組み合わせでしか実際には絞り込まれない。
- */
-const passesMonotonicStageRules = (state: GameState, species: Species): boolean =>
-  (state.stage.rules ?? [])
-    .filter((r) => r.a === species || r.b === species)
-    .every((r) => isStageRuleSatisfied(state, r));
-
-/** 地形・重なりに加えて、単調な条件・ステージルールでも絞り込んだ候補アンカー。 */
+/** 地形・重なりに加えて、単調な条件でも絞り込んだ候補アンカー。 */
 export const ruleFilteredCandidateAnchors = (state: GameState, instanceId: string): Pos[] => {
   const inst = state.tray.find((t) => t.instanceId === instanceId);
   if (!inst) return [];
@@ -69,7 +58,6 @@ export const ruleFilteredCandidateAnchors = (state: GameState, instanceId: strin
         (p) => p.instanceId !== instanceId && !passesMonotonicSpeciesConditions(next, p)
       );
       if (breaksAlreadyPlaced) continue;
-      if (!passesMonotonicStageRules(next, inst.species)) continue;
       out.push(anchor);
     }
   }

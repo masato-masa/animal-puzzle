@@ -2,7 +2,6 @@ import type { ConditionBlock, ConditionSkip, SpeciesCondition, GameState, Placed
 import { isAdjacent } from './types';
 import { conditionsFor } from './species';
 import { terrainAt } from './board';
-import { unsatisfiedStageRules } from './stage-rules';
 
 const piecesAdjacent = (a: PlacedAnimal, b: PlacedAnimal): boolean =>
   a.cells.some((ca) => b.cells.some((cb) => isAdjacent(ca, cb)));
@@ -149,7 +148,5 @@ export const isAnimalSatisfied = (state: GameState, animal: PlacedAnimal, skip?:
 export const violatingAnimals = (state: GameState, skip?: ConditionSkip): PlacedAnimal[] =>
   state.placed.filter((a) => !isAnimalSatisfied(state, a, skip));
 
-export const isStageCleared = (state: GameState, skip?: ConditionSkip, skipRuleIndex?: number): boolean =>
-  state.tray.length === 0 &&
-  violatingAnimals(state, skip).length === 0 &&
-  unsatisfiedStageRules(state, skipRuleIndex).length === 0;
+export const isStageCleared = (state: GameState, skip?: ConditionSkip): boolean =>
+  state.tray.length === 0 && violatingAnimals(state, skip).length === 0;

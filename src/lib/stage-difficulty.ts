@@ -12,7 +12,7 @@ export type StageGrade = {
 };
 
 /**
- * そのステージで実際に効いている条件の数。種の性格・ステージ限定ルールそれぞれについて、
+ * そのステージで実際に効いている条件の数。種の性格それぞれについて、
  * 「その1つだけを外すと解が2つ以上になる（唯一性が崩れる）」ものを数える。
  * 解が唯一でないステージではそもそも意味が無いため呼ばない（gradeStageが呼び出し元で分岐する）。
  */
@@ -25,10 +25,6 @@ const countEffectiveConditions = (stage: Stage): number => {
       if (withoutThis !== 1) effective++;
     });
   }
-  (stage.rules ?? []).forEach((_, index) => {
-    const withoutThis = countSolutions(stage, 2, undefined, index);
-    if (withoutThis !== 1) effective++;
-  });
   return effective;
 };
 

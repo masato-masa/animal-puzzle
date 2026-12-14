@@ -5,7 +5,6 @@ import {
   type PlacedAnimal,
   type Species,
   type SpeciesCondition,
-  unsatisfiedStageRules,
 } from '@/engine';
 
 /**
@@ -62,13 +61,12 @@ export const brokenPieces = (state: GameState): Set<string> =>
       .map((p) => p.instanceId)
   );
 
-/** 全部置いたのにクリアにならないとき、守れていない条件の数（盤全体のルールも含む）。 */
+/** 全部置いたのにクリアにならないとき、守れていない条件の数。 */
 export const unmetCount = (state: GameState): number => {
   const species = Array.from(new Set(state.stage.animals.map((a) => a.species)));
-  const animals = species.reduce(
+  return species.reduce(
     (n, sp) =>
       n + conditionsFor(state.stage, sp).filter((c) => conditionStatus(state, sp, c) !== 'met').length,
     0
   );
-  return animals + unsatisfiedStageRules(state).length;
 };

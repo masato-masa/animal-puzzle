@@ -43,21 +43,34 @@ describe('progress', () => {
     expect((await loadProgress()).clearedStageIds).toEqual([]);
   });
 
-  test('番号の入れ替え（AP-13・AP-16）の前の保存は、20〜40 面を新番号へ一度だけ直す', async () => {
+  test('番号の入れ替え（AP-13・AP-16・A3）の前の保存は、新番号へ一度だけ直す', async () => {
     localStorage.setItem('animal-puzzle:progress:v2', JSON.stringify({ clearedStageIds: ['stage-1', 'stage-19', 'stage-20', 'stage-29', 'stage-40'] }));
-    // 旧 20 →(AP-13) 25 →(AP-16) 23、旧 29 →(AP-13) 20 →(AP-16) 21
-    const expected = ['stage-1', 'stage-19', 'stage-23', 'stage-21', 'stage-40'];
+    // 旧 20 →(AP-13) 25 →(AP-16) 23 →(A3) 26、旧 29 →(AP-13) 20 →(AP-16) 21 →(A3) 24
+    const expected = ['stage-1', 'stage-22', 'stage-26', 'stage-24', 'stage-43'];
     expect((await loadProgress()).clearedStageIds.sort()).toEqual([...expected].sort());
     // 二度目に読んでも動かない
     expect((await loadProgress()).clearedStageIds.sort()).toEqual([...expected].sort());
     await recordClear('stage-30');
     expect(await hasClearedStage('stage-30')).toBe(true);
-    expect((await loadProgress()).clearedStageIds).toContain('stage-23');
+    expect((await loadProgress()).clearedStageIds).toContain('stage-26');
   });
 
-  test('AP-13 の並びで保存された分（order: ap13）は AP-16 の表だけ通す', async () => {
+  test('AP-13 の並びで保存された分（order: ap13）は AP-16 と A3 の表を通す', async () => {
     localStorage.setItem('animal-puzzle:progress:v2', JSON.stringify({ clearedStageIds: ['stage-25', 'stage-31'], order: 'ap13' }));
-    expect((await loadProgress()).clearedStageIds.sort()).toEqual(['stage-23', 'stage-31'].sort());
+    expect((await loadProgress()).clearedStageIds.sort()).toEqual(['stage-26', 'stage-34'].sort());
+  });
+
+  test('45 面の並び（order: ap16）で保存された分は、足した 3 面のぶん後ろへずらす（A3）', async () => {
+    localStorage.setItem(
+      'animal-puzzle:progress:v2',
+      JSON.stringify({ clearedStageIds: ['stage-3', 'stage-4', 'stage-9', 'stage-10', 'stage-11', 'stage-45'], order: 'ap16' })
+    );
+    const expected = ['stage-3', 'stage-5', 'stage-10', 'stage-12', 'stage-14', 'stage-48'];
+    expect((await loadProgress()).clearedStageIds.sort()).toEqual([...expected].sort());
+    // 足した 4・11・13 面は、まだクリアしていない
+    expect(await hasClearedStage('stage-4')).toBe(false);
+    expect(await hasClearedStage('stage-11')).toBe(false);
+    expect(await hasClearedStage('stage-13')).toBe(false);
   });
 
   test('壊れた JSON が入っていても落ちない', async () => {

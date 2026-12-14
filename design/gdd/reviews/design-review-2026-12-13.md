@@ -121,6 +121,8 @@ placement-and-conditions.md PRESENT: Overview,Player Fantasy,Detailed Rules,Form
 | A7 | 種の既定の性格（`SPECIES.conditions`。エディタの面でだけ効く）の変更 | 規則の変更 | GDD 3.1 |
 | A8 | ステージのロック（順番に解かないと進めない）の導入 | 規則ではないが進行の作りが変わる。今は全面が最初から開いている | — |
 
+> 2026-12-14 持ち主の決定: A1 は規則そのまま（ヘルプで説明）、A3・A4・A5 はおすすめどおり実施、A2・A6・A7・A8 は今のまま。詳しくは production/brushup-2026-12-13.md。
+
 ## Senior Verdict [creative-director]
 
 **取得できなかった**（creative-director をサブエージェントとして起動できないため）。以下は本レビューとしての総括で、creative-director の判断の代わりではない。

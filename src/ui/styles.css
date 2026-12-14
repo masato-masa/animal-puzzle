@@ -382,11 +382,6 @@
   box-shadow: inset 3px 0 0 var(--ng);
 }
 
-.card-static {
-  cursor: default;
-  grid-template-columns: 1fr;
-}
-
 /* カードの中の駒。1マスの大きさは全カード共通なので、2x2 の駒は 1x1 の駒の
    4倍の面積で出る。ここを種ごとに正規化すると形も大きさも読み取れなくなる。 */
 .card-slot {

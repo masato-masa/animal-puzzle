@@ -27,7 +27,7 @@ const ALL_SPECIES = Object.keys(SPECIES) as Species[];
 
 const PAINT_OPTIONS: { terrain: CellTerrain; label: string }[] = [
   { terrain: 'land', label: '平地' },
-  { terrain: 'wall', label: '茂み' },
+  { terrain: 'wall', label: '草' },
   { terrain: 'water', label: '水' },
   { terrain: 'tree', label: '木' },
 ];
@@ -327,7 +327,7 @@ function ResultView({ result }: { result: CheckResult }) {
   }
   if (result.kind === 'multiple') {
     return (
-      <div className="result result-ng">配置パターンが複数あります。茂みなどで絞り込んでください。</div>
+      <div className="result result-ng">配置パターンが複数あります。草などで絞り込んでください。</div>
     );
   }
   return (
@@ -338,7 +338,7 @@ function ResultView({ result }: { result: CheckResult }) {
       </p>
       {result.geometricCount === 1 && (
         <p className="result-hint">
-          ヒント：形だけで置き場所が1通りに決まっています。茂みで仕切って「もっともらしい候補」を増やすと、より考えごたえのあるステージになります。
+          ヒント：形だけで置き場所が1通りに決まっています。草で仕切って「もっともらしい候補」を増やすと、より考えごたえのあるステージになります。
         </p>
       )}
       {result.warnings.map((w, i) => (

@@ -6,7 +6,7 @@ import { loadProgress } from '@/storage/progress';
 
 import { BackIcon } from './icons';
 
-/** 章ごとに番号タイルを並べる。45 面を縦に並べるとスクロールが長すぎるため。 */
+/** 章ごとに番号タイルを並べる。48 面を縦に並べるとスクロールが長すぎるため。 */
 export function StageSelect() {
   const [cleared, setCleared] = useState<Set<string> | null>(null);
   const currentRef = useRef<HTMLButtonElement>(null);
