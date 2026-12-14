@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { boundingBox, countGeometricPlacements, type Species, type Stage } from '@/engine';
-import { goBack, navigate } from '@/core/router';
+import { navigate } from '@/core/router';
 import { buildSubmissionIssueUrl } from '@/lib/stage-submission';
 import { deleteCustomStage, listCustomStages } from '@/storage/custom-stages';
 
@@ -38,7 +38,7 @@ export function MyStages() {
       <header className="header">
         <div className="header-row">
           <div className="header-left">
-            <button type="button" className="icon-btn" onClick={goBack} aria-label="もどる">
+            <button type="button" className="icon-btn" onClick={() => navigate({ name: 'home' })} aria-label="もどる">
               <BackIcon />
             </button>
           </div>

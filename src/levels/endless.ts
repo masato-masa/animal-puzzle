@@ -454,7 +454,7 @@ const attempt = (t: Tools, n: number, params: RungParams, target: EndlessTarget)
     delete without[sp];
     if (survivors(without).length === 1) delete rules[sp];
   }
-  // どのルールも参照しない水・木は、ただの草むらに戻す（役割の無い物を置かない）。
+  // どのルールも参照しない水・木は、ただの草に戻す（役割の無い物を置かない）。
   const used = new Set(Object.values(rules).flatMap((r) => (r && 'block' in r ? [r.block] : [])));
   const plain = cropTight(
     draft.terrain.map((row) => row.map((cell) => ((cell === 'water' || cell === 'tree') && !used.has(cell) ? 'wall' : cell)))

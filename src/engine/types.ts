@@ -14,7 +14,7 @@ export type Species =
 /** 動物を置けないブロック。盤面の仕切りであり、一部は条件から参照される。 */
 export type BlockKind = 'wall' | 'water' | 'tree';
 
-/** 条件から参照できるブロック。草むら(wall)は純粋な仕切りなので含めない。 */
+/** 条件から参照できるブロック。草(wall)は純粋な仕切りなので含めない。 */
 export type ConditionBlock = Exclude<BlockKind, 'wall'>;
 
 /**
@@ -32,8 +32,8 @@ export type ShapeKey = 'single' | 'domino_h' | 'domino_v' | 'square2x2';
  * Stage.animalRulesとしてステージごとに直接指定される場合の両方で使う(後者が
  * 指定されたステージでは前者を完全に無視する。conditionsFor参照)。
  * above/leftOf/sameRow/sameCol/differentRow/differentCol/exactDistanceは、
- * かつてStage.rules(ステージ限定ルール、種ペア全体に効く別系統の仕組み)だけが
- * 持っていた位置関係の語彙を、動物1体の条件としても使えるようにしたもの。
+ * かつてのステージ限定ルール(Stage.rules、2026-12-14 に廃止)が持っていた位置関係の語彙を、
+ * 動物1体の条件として使えるようにしたもの。
  */
 export type SpeciesCondition =
   | { kind: 'adjacentForbidden'; with: Species }
@@ -66,20 +66,6 @@ export type Pos = { r: number; c: number };
 
 export type PlacedAnimal = AnimalInstance & { anchor: Pos; cells: Pos[] };
 
-/**
- * そのステージだけに効く出題側のルール。動物の性格(SpeciesCondition)と違い、
- * 種のペアに対して指定し、種Aの全個体と種Bの全個体の全ペアで成立を要求する。
- * 「下」「右」は above / leftOf の引数を入れ替えたものと同値なので用意しない。
- */
-export type StageRule =
-  | { kind: 'above'; a: Species; b: Species }
-  | { kind: 'leftOf'; a: Species; b: Species }
-  | { kind: 'sameRow'; a: Species; b: Species }
-  | { kind: 'sameCol'; a: Species; b: Species }
-  | { kind: 'differentRow'; a: Species; b: Species }
-  | { kind: 'differentCol'; a: Species; b: Species }
-  | { kind: 'exactDistance'; a: Species; b: Species; distance: number };
-
 export type Stage = {
   id: string;
   name: string;
@@ -87,7 +73,6 @@ export type Stage = {
   cols: number;
   terrain: CellTerrain[][];
   animals: AnimalInstance[];
-  rules?: StageRule[];
   /**
    * ステージごとに動物1種につきルール1つを直接指定する仕組み。指定されたステージでは、
    * ここに載っている種はこの1つの条件だけを使い、AnimalDef.conditions(種に紐づく

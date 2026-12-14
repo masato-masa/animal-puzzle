@@ -59,6 +59,6 @@ export const speciesLabel: Record<Species, string> = {
 };
 
 export const blockLabel: Record<ConditionBlock, string> = {
-  water: '水辺',
+  water: '水',
   tree: '木',
 };

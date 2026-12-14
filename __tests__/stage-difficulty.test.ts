@@ -38,7 +38,7 @@ const l1Stage: Stage = {
     { instanceId: 'l1', species: 'lion' },
     { instanceId: 'z1', species: 'zebra' },
   ],
-  rules: [{ kind: 'above', a: 'zebra', b: 'lion' }],
+  animalRules: { zebra: { kind: 'above', with: 'lion' } },
 };
 
 describe('gradeStage', () => {
@@ -140,7 +140,7 @@ describe('meetsChapterBar', () => {
         { instanceId: 'l1', species: 'lion' },
         { instanceId: 'g1', species: 'giraffe' },
       ],
-      rules: [{ kind: 'above', a: 'giraffe', b: 'lion' }],
+      animalRules: { giraffe: { kind: 'above', with: 'lion' } },
     };
     const grade = { solutions: 1, geometricPackings: 2, level: 'unsolvable' as const, ruleMoves: 0, effectiveConditions: 1, warnings: [] };
     expect(meetsChapterBar(grade, 4, sharedShapeStage)).toEqual([]);

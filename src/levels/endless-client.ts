@@ -49,11 +49,18 @@ export const getEndlessStage = (n: number): Promise<Stage> => {
         w.postMessage({ n });
       })
     : generateHere(n);
-  cache.set(n, p);
-  return p;
+  // 作れなかった番号は覚えておかない。覚えると、やり直しても同じ失敗が返り続ける。
+  const guarded = p.catch((err: unknown) => {
+    cache.delete(n);
+    throw err;
+  });
+  cache.set(n, guarded);
+  return guarded;
 };
 
 /** 次の面を裏で作らせておく。結果は getEndlessStage が拾う。 */
 export const prefetchEndless = (n: number): void => {
-  void getEndlessStage(n);
+  getEndlessStage(n).catch(() => {
+    /* 先読みの失敗は、その面を開いたときにやり直す */
+  });
 };

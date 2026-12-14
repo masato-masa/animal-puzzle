@@ -8,10 +8,11 @@ type ProgressData = { clearedStageIds: string[] };
 
 /**
  * 出荷ステージの番号が入れ替わったとき（AP-13・AP-16）の移行。保存データの order に、どこまで移行したかを残す。
- * order が無い = AP-13 より前、'ap13' = AP-13 の並び、'ap16' = 今の並び。読むときに一度だけ新しい番号へ直して書き戻す。
+ * order が無い = AP-13 より前、'ap13' = AP-13 の並び、'ap16' = AP-16 の並び（45 面）、'a3' = 今の並び（48 面）。
+ * 読むときに一度だけ新しい番号へ直して書き戻す。
  * 各表は「新しい番号 → その番号に入った（前の並びでの）番号」。
  */
-const ORDER_NOW = 'ap16';
+const ORDER_NOW = 'a3';
 const toMap = (o3: number[], o4: number[]): Record<number, number> => {
   const m: Record<number, number> = {};
   o3.forEach((prev, k) => {
@@ -27,6 +28,13 @@ const MAP_AP13 = toMap([29, 30, 22, 23, 28, 20, 24, 21, 27, 25, 26], [39, 38, 33
 /** AP-13 の並び → AP-16 の並び */
 const MAP_AP16 = toMap([21, 20, 26, 25, 24, 22, 23, 28, 27, 30, 29], [31, 32, 34, 33, 38, 39, 37, 35, 36, 40]);
 
+/**
+ * AP-16 の並び（45 面）→ A3 の並び（48 面）。2026-12-14、新しい種類の条件が 1 面に 1 つずつ出るよう
+ * 入門の面を 3 つ足した（新 4・11・13 面）。前の 4〜9 面は 1 つ、10 面は 2 つ、11 面以降は 3 つ後ろへずれる。
+ */
+const MAP_A3: Record<number, number> = {};
+for (let n = 1; n <= 45; n++) MAP_A3[n] = n <= 3 ? n : n <= 9 ? n + 1 : n === 10 ? 12 : n + 3;
+
 const remap = (ids: string[], map: Record<number, number>): string[] =>
   Array.from(
     new Set(
@@ -41,8 +49,9 @@ const remap = (ids: string[], map: Record<number, number>): string[] =>
 /** order に応じて、今の並びの番号に直す。 */
 export const migrateClearedIds = (ids: string[], order?: string): string[] => {
   if (order === ORDER_NOW) return ids;
-  if (order === 'ap13') return remap(ids, MAP_AP16);
-  return remap(remap(ids, MAP_AP13), MAP_AP16);
+  if (order === 'ap16') return remap(ids, MAP_A3);
+  if (order === 'ap13') return remap(remap(ids, MAP_AP16), MAP_A3);
+  return remap(remap(remap(ids, MAP_AP13), MAP_AP16), MAP_A3);
 };
 
 const write = (ids: string[]): void => {

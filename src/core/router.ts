@@ -44,10 +44,23 @@ export const hashFor = (route: Route): string => {
   }
 };
 
-export const navigate = (route: Route): void => {
+/**
+ * replace: 履歴を積まずに置き換える。「つぎへ」で使う。積むと、45 面進んだあとに
+ * ブラウザの戻るを 45 回押さないとホームへ戻れない。
+ */
+export const navigate = (route: Route, opts: { replace?: boolean } = {}): void => {
+  if (opts.replace) {
+    window.location.replace(hashFor(route));
+    return;
+  }
   window.location.hash = hashFor(route);
 };
 
+/**
+ * ひとつ前の画面へ。直リンクやホーム画面のアプリから開いたときは前の履歴が無く、
+ * history.back() だとゲームの外へ出てしまう。画面ごとに決まった親へ戻るときは
+ * navigate を使い、これは親が決まらない画面（エディタ）だけに使う。
+ */
 export const goBack = (): void => {
   window.history.back();
 };

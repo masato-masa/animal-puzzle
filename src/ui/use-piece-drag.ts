@@ -18,7 +18,9 @@ type Options = {
   onGrab: (x: number, y: number) => Grab | null;
   onDragStart: (instanceId: string, left: number, top: number) => void;
   onDragMove: (dx: number, dy: number) => void;
-  onDragEnd: () => void;
+  /** 離したときは最後の移動量を渡す（描画が追いつく前に離しても、離した場所で判定できる）。
+   *  中断されたとき（pointercancel）は引数なし。受け手は「何もしなかった」扱いにする。 */
+  onDragEnd: (dx?: number, dy?: number) => void;
   enabled?: boolean;
 };
 
@@ -30,13 +32,16 @@ type Options = {
  * 覚えておく必要がない。
  *
  * 座標は毎回イベントから取り、何も保持しない。
+ * 2 本目の指は無視する（つかんだ指の pointerId だけを追う）。
  */
 export function usePieceDrag({ onGrab, onDragStart, onDragMove, onDragEnd, enabled = true }: Options) {
   const start = useRef<{ x: number; y: number } | null>(null);
   const grabbed = useRef<Grab | null>(null);
   const dragging = useRef(false);
+  const pointer = useRef<number | null>(null);
 
   const reset = () => {
+    pointer.current = null;
     start.current = null;
     grabbed.current = null;
     dragging.current = false;
@@ -44,11 +49,12 @@ export function usePieceDrag({ onGrab, onDragStart, onDragMove, onDragEnd, enabl
 
   return {
     onPointerDown: (e: ReactPointerEvent) => {
-      if (!enabled || !e.isPrimary) return;
+      if (!enabled || !e.isPrimary || pointer.current !== null) return;
       const grab = onGrab(e.clientX, e.clientY);
       // つかむものが無い場所は素通りさせる。盤の余白でページを
       // スクロールできなくなるのを防ぐ。
       if (!grab) return;
+      pointer.current = e.pointerId;
       start.current = { x: e.clientX, y: e.clientY };
       grabbed.current = grab;
       dragging.current = false;
@@ -63,7 +69,7 @@ export function usePieceDrag({ onGrab, onDragStart, onDragMove, onDragEnd, enabl
     onPointerMove: (e: ReactPointerEvent) => {
       const s = start.current;
       const grab = grabbed.current;
-      if (!s || !grab) return;
+      if (!s || !grab || e.pointerId !== pointer.current) return;
       const dx = e.clientX - s.x;
       const dy = e.clientY - s.y;
       if (!dragging.current) {
@@ -74,14 +80,17 @@ export function usePieceDrag({ onGrab, onDragStart, onDragMove, onDragEnd, enabl
       onDragMove(dx, dy);
     },
 
-    onPointerUp: () => {
-      if (dragging.current) onDragEnd();
+    onPointerUp: (e: ReactPointerEvent) => {
+      if (e.pointerId !== pointer.current) return;
+      const s = start.current;
+      if (dragging.current && s) onDragEnd(e.clientX - s.x, e.clientY - s.y);
       reset();
     },
 
     // 指が途中で無効化された（通知・電話・ブラウザのジェスチャ）。
     // 掴んだままの状態を残さないことが大事。
-    onPointerCancel: () => {
+    onPointerCancel: (e: ReactPointerEvent) => {
+      if (e.pointerId !== pointer.current) return;
       if (dragging.current) onDragEnd();
       reset();
     },

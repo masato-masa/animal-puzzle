@@ -30,7 +30,7 @@ export type BoardProps = {
   /** つかんだ瞬間の駒の左上（画面座標）を渡す。 */
   onDragStart: (instanceId: string, left: number, top: number) => void;
   onDragMove: (dx: number, dy: number) => void;
-  onDragEnd: () => void;
+  onDragEnd: (dx?: number, dy?: number) => void;
 };
 
 /**
