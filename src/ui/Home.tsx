@@ -7,13 +7,13 @@ import { isMuted, setMuted, sfx } from '@/core/sfx';
 import { speciesSprite } from '@/art/sprites';
 import { loadEndlessCleared, loadProgress } from '@/storage/progress';
 
-import { DevSheet, SettingsSheet } from './Sheets';
-import { GearIcon } from './icons';
+import { DevSheet, HelpSheet, SettingsSheet } from './Sheets';
+import { GearIcon, HelpIcon } from './icons';
 
 /** タイトルに並べる3匹。真ん中を主役にするので、大きさの違う種を選ぶ。 */
 const CAST = ['squirrel', 'lion', 'giraffe'] as const;
 
-type Sheet = 'none' | 'settings' | 'dev';
+type Sheet = 'none' | 'help' | 'settings' | 'dev';
 
 export function Home() {
   const [cleared, setCleared] = useState<Set<string> | null>(null);
@@ -45,7 +45,15 @@ export function Home() {
 
   return (
     <div className="app app-home">
+      {/* ? と設定はプレイ画面（Game.tsx の .header-actions）と同じ並び・同じ位置。 */}
       <div className="home-top">
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => setSheet('help')}
+          aria-label="遊びかた">
+          <HelpIcon />
+        </button>
         <button
           type="button"
           className="icon-btn"
@@ -104,6 +112,7 @@ export function Home() {
       </button>
 
       <AnimatePresence>
+        {sheet === 'help' && <HelpSheet key="help" onClose={() => setSheet('none')} />}
         {sheet === 'settings' && (
           <SettingsSheet
             key="settings"
